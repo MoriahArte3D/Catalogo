@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo Top 100 – Escolar 3D</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f6f7fb; color: #1d2330; }
+header { background: #faf8f4; color: #1d2330; padding: 16px 32px; display: flex; align-items: flex-start; gap: 16px; border-bottom: 1px solid #e8e2d6; }
+header img.logo { height: 56px; width: auto; flex-shrink: 0; }
+header .texto h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; }
+header .texto p { margin: 0; color: #4a5263; font-size: 15px; line-height: 1.5; max-width: 640px; }
+@media (max-width: 640px) { header { flex-direction: column; text-align: center; } }
+nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 32px; background: #fff; border-bottom: 1px solid #e3e6ee; position: sticky; top: 0; z-index: 2; }
+nav button { border: 1px solid #cfd5e2; background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; color: #1d2330; }
+nav button.active { background: #1d2330; color: #fff; border-color: #1d2330; }
+.subnav { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 32px; background: #f1f3f8; border-bottom: 1px solid #e3e6ee; position: sticky; top: 64px; z-index: 1; }
+.subnav button { border: 1px solid #cfd5e2; background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; color: #1d2330; }
+.subnav button.active { background: #2f6fdb; color: #fff; border-color: #2f6fdb; }
+.subnav button .count { opacity: .6; margin-left: 6px; }
+nav button .count { opacity: .6; margin-left: 6px; }
+main { padding: 24px 32px 48px; }
+section h2 { font-size: 20px; margin: 8px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.card { background: #fff; border: 1px solid #e3e6ee; border-radius: 12px; overflow: hidden; cursor: pointer; transition: box-shadow .15s; }
+.card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.card img { width: 100%; height: 170px; object-fit: cover; background: #eceff5; display: block; }
+.card h3 { margin: 0; padding: 12px 14px 14px; font-size: 15px; line-height: 1.3; }
+footer { padding: 16px 32px; font-size: 12px; color: #6b7385; }
+
+.overlay { position: fixed; inset: 0; background: rgba(20,24,35,.55); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+.overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
+.modal img { width: 100%; max-height: 300px; object-fit: cover; display: block; background: #eceff5; border-radius: 14px 14px 0 0; }
+.modal .content { padding: 20px 22px 24px; }
+.modal h2 { margin: 0 0 10px; font-size: 20px; line-height: 1.3; }
+.modal p { margin: 0; font-size: 15px; line-height: 1.55; color: #3a4252; }
+.intro { background: #fff; border: 1px solid #e3e6ee; border-radius: 12px; padding: 16px 20px; margin-bottom: 22px; }
+.intro h2 { margin: 0 0 8px; font-size: 19px; }
+.intro p { margin: 0 0 6px; font-size: 15px; line-height: 1.55; color: #3a4252; }
+.intro p:last-child { margin-bottom: 0; }
+.close { position: absolute; top: 10px; right: 10px; background: #fff; border: none; border-radius: 999px; width: 34px; height: 34px; font-size: 20px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="logo-moriah.png" alt="Moriah Arte 3D">
+  <div class="texto">
+    <h1>Moriah Arte 3D</h1>
+    <p>Itens impressos em 3D para a escola, a mesa de estudo e a sala de aula. Escolha uma categoria, clique em um produto e veja os detalhes.</p>
+  </div>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer>Os 100 primeiros resultados da busca "escolar" no MakerWorld, na ordem de relevância do site.</footer>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal">
+    <button class="close" id="closeBtn" aria-label="Fechar">×</button>
+    <img id="mImg" alt="">
+    <div class="content">
+      <h2 id="mName"></h2>
+      <p id="mDesc"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { id: "escola", name: "Escola" },
+  { id: "home", name: "Home" },
+  { id: "escritorio", name: "Escritório" },
+  { id: "pascoa", name: "Páscoa" },
+  { id: "brinquedos", name: "Brinquedos" },
+  { id: "diasmaes", name: "Dias das mães" }
+];
+
+// [rank, id, nome, categoria, imagem]
+const RAW = [
+[1,"3899969","Kit Escolar Personalizado Volta às Aulas 21 Peças","papel","https://makerworld.bblmw.com/makerworld/model/2382869613/US22a213c155ce90G/215lsmv4cv/design/f0a426748f2eb90b.webp"],
+[2,"2918271","Auxílio para Leitura","papel","https://makerworld.bblmw.com/makerworld/model/US52aaf9455ce4a8/design/848becdfb486e18e.jpg"],
+[3,"3285251","Gerador de Acessórios com 30 Nomes para Lápis","ident","https://makerworld.bblmw.com/makerworld/model/101685024/US92df2e3ede07cd/oawgdfcd58/design/23d2864dd7b5e4cc.png"],
+[4,"3198740","Guia de Leitura Régua Personalizável Arco-Íris","papel","https://makerworld.bblmw.com/makerworld/model/US10a0e18c2a8f28/design/7feb10b801bd77ed.png"],
+[5,"2478456","Marcador Nome Lápis 3D Personalizado Princesas","ident","https://makerworld.bblmw.com/makerworld/model/USa24facc1fef7a6/design/ced3fa270ba0c0c4.png"],
+[6,"3090425","Alimente o Dino","mont","https://makerworld.bblmw.com/makerworld/model/USed220ba8fa2d82/design/b3524ace65fe4f93.png"],
+[7,"2571226","Emoções – Rostos para Amarrar","mont","https://makerworld.bblmw.com/makerworld/model/US96b75f068c5052/design/dbdf0e6813171e84.png"],
+[8,"2885796","Elefante Quebra-cabeça 3D Montessori","mont","https://makerworld.bblmw.com/makerworld/model/US57f59c9354c1b3/design/5c9d22b79ee46743.png"],
+[9,"2830368","Mori Sorter – Brinquedo Montessori","mont","https://makerworld.bblmw.com/makerworld/model/USd572d2034bdb60/design/c905cd07845a7093.png"],
+[10,"983251","Bebê Cobra, Mini Cobra – Item Escolar","outros","https://makerworld.bblmw.com/makerworld/model/USbb70d68b571381/design/2025-01-12_3a18931f12ed8.jpg"],
+[11,"1724945","Estojo de Lápis Duffy","org","https://makerworld.bblmw.com/makerworld/model/4154887044/US28fad3221d4f8a/wjfjb0i0ie/design/dcc3cb2fb9590bf9.png"],
+[12,"3324466","Régua Personalizada com Estênceis de Formas","papel","https://makerworld.bblmw.com/makerworld/model/US2112886ffee076/design/49924d8b35e21ec0.jpg"],
+[13,"1600837","Porta-lápis sem AMS com Nome","org","https://makerworld.bblmw.com/makerworld/model/US9c4027810a796c/design/2025-07-13_a9c537ad32998.png"],
+[14,"3165396","Estojo de Lápis com Tampa Rosqueada","org","https://makerworld.bblmw.com/makerworld/model/USb0a622e469dfe2/design/2054280a63647a3b.png"],
+[15,"2364558","Frações para Aprendizagem Montessori","mont","https://makerworld.bblmw.com/makerworld/model/US9321c03d0bf320/design/754fbe154d8b1409.jpeg"],
+[16,"3486231","Protetor de Lápis Gato Aconchegante","ident","https://makerworld.bblmw.com/makerworld/model/USa15a7550a64e0b/design/144d640e3b723aa9.jpg"],
+[17,"2203391","Bastões Numéricos Montessori (5 cores)","mont","https://makerworld.bblmw.com/makerworld/model/USb81fc9d10aadcc/design/2026-01-05_a08179eee91ee8.jpg"],
+[18,"2587930","Conjunto de Brincadeira Sensorial","mont","https://makerworld.bblmw.com/makerworld/model/USdc149ef2e793b/design/caf277bf8047b83e.jpg"],
+[19,"1973112","Brinquedo Montessori de Contagem e Empilhamento","mont","https://makerworld.bblmw.com/makerworld/model/US80fe40e06dfaa1/design/2025-11-08_9ef4b5892a8808.png"],
+[20,"1591828","Brinquedo de Quebra-Cabeça Alfabeto","mont","https://makerworld.bblmw.com/makerworld/model/USd2c7b2b1b0e18b/design/2025-07-10_97cb7fb577e04.jpg"],
+[21,"3866227","Estojo Escolar Personalizável (sem AMS)","org","https://makerworld.bblmw.com/makerworld/model/338558611/US98d86e0c6c47b7G/f4y2v6ehar/design/d147d282e29ebd4f.jpg"],
+[22,"2924469","Amigo Espinhoso de Girar e Clicar","outros","https://makerworld.bblmw.com/makerworld/model/USc9d1d38b67d088/design/ef849775ca92e2b9.png"],
+[23,"2724278","Armário Escolar Mini – Organizador de Mesa","org","https://makerworld.bblmw.com/makerworld/model/US3489b527580f7b/design/4cf6a06fdf739131.jpg"],
+[24,"2713869","Linhas, Curvas e Círculos de Peças Soltas","mont","https://makerworld.bblmw.com/makerworld/model/US6cb28ae5319067/design/a5d98a527e826507.jpeg"],
+[25,"2755404","Estêncil de Escrita Manual do Alfabeto","papel","https://makerworld.bblmw.com/makerworld/model/626960015/USe1397a0ee2acb2/qix9ry9n74/design/161dc512de0249c2.jpg"],
+[26,"3268156","Botijão de Gás GLP P13 (3 modelos)","outros","https://makerworld.bblmw.com/makerworld/model/US4f6fb46a659f61/design/80acca844dc9cabc.png"],
+[27,"3555837","Katana de Lápis – Fidget Telescópico","outros","https://makerworld.bblmw.com/makerworld/model/USa91ca9d857d24d/design/b52893fd4a06e817.png"],
+[28,"3874510","Estojos Escolares Volta às Aulas Personalizável","org","https://makerworld.bblmw.com/makerworld/model/3251004621/US7d5052472102a1G/el59jfb46c/design/48130c0776d65cb9.jpg"],
+[29,"2838598","Porta-canetas Melhor Professor do Mundo","org","https://makerworld.bblmw.com/makerworld/model/US1e2d3bc45702a5/design/fdd2af8977b1db6f.png"],
+[30,"1047745","Caixa de Atividades de Maçã Montessori (2 a 6 anos)","mont","https://makerworld.bblmw.com/makerworld/model/US4b1e9c08609146/design/100d28d1789889ec.png"],
+[31,"2312980","Quebra-cabeça de Letras Montessori","mont","https://makerworld.bblmw.com/makerworld/model/USfff938ec518541/design/b674e5e3e913c0cd.jpg"],
+[32,"1934952","Quebra-cabeça de Animais para Aprendizado","mont","https://makerworld.bblmw.com/makerworld/model/US6adf56b17966ab/design/2025-10-28_b5d9deab189418.jpg"],
+[33,"1848681","Porta-lápis Personalizado Nome + Professora","org","https://makerworld.bblmw.com/makerworld/model/US649461e944b39f/design/2025-10-02_79e0bd05ff9b5.jpeg"],
+[34,"1626663","Treinador de Amarração de Cadarço","mont","https://makerworld.bblmw.com/makerworld/model/USc45811930cb517/design/2025-07-21_64edd4ec89379.png"],
+[35,"2330877","Organizador de Mesa com Laço","org","https://makerworld.bblmw.com/makerworld/model/US576afede08168f/design/31dbdfb3d270e3c0.jpeg"],
+[36,"3055482","T-Rex Quebra-cabeça 3D Montessori","mont","https://makerworld.bblmw.com/makerworld/model/USe2e3e38b8f7a81/design/ee487f4c20d83b65.png"],
+[37,"2970814","Chaveiro Personalizado com Nome e Coração","ident","https://makerworld.bblmw.com/makerworld/model/US70fb148d94c5c/design/e11819d088f1f74b.png"],
+[38,"3279676","Caixa Escolar e de Tutorias + Suporte para Anotações","papel","https://makerworld.bblmw.com/makerworld/model/US40154cd272cc9d/design/d294254c0118e820.png"],
+[39,"1997614","Gaveteiro Organizador de Mesa (pequenos animais)","org","https://makerworld.bblmw.com/makerworld/model/USee27a064cf3a7a/design/2025-12-18_9c71a5682e69f.png"],
+[40,"1784768","Brinquedo de Aprendizagem de Formas – Caixa Mágica","mont","https://makerworld.bblmw.com/makerworld/model/USfa1ef6b706c215/design/2025-09-12_5d4e9d62d4c2e8.jpg"],
+[41,"1640838","Caracol Empilhadinho Arco-Íris (bebês)","mont","https://makerworld.bblmw.com/makerworld/model/US2cdfdf0b3b9219/design/2025-07-28_0ce3fa5ddd0b8.png"],
+[42,"3038267","Estojo de Lápis Maior com Bandeja Removível","org","https://makerworld.bblmw.com/makerworld/model/US779c9265e38106/design/b96ac2229be98aa2.png"],
+[43,"3548747","Quebra-cabeça do Rosto do Homem-Aranha","outros","https://makerworld.bblmw.com/makerworld/model/US143f440696ee81/design/94eecd11a3aed9f8.jpg"],
+[44,"3299653","Pequeno Mercadinho – Cesta de Compras","outros","https://makerworld.bblmw.com/makerworld/model/US2c8a13157f1051/design/9e02d90943a8a93e.png"],
+[45,"627197","Brincando com os Números","mont","https://makerworld.bblmw.com/makerworld/model/US6378805e6c218b/design/2024-09-07_f8e71414f2d2a.webp"],
+[46,"3584948","Café da Manhã de Natal – Conjunto de Comida de Brincar","outros","https://makerworld.bblmw.com/makerworld/model/US95a52bcdbaf816/design/358cb3492ac679c8.png"],
+[47,"1235028","Carimbos de Emoções para Massinha","outros","https://makerworld.bblmw.com/makerworld/model/USfa7971be835f48/design/2025-07-23_40015d8022b8e.png"],
+[48,"2795327","Kawaii Garotas Kpop para Colorir","outros","https://makerworld.bblmw.com/makerworld/model/USa7e41bde5140be/design/a0a9d9f1ca0a88f7.jpeg"],
+[49,"606806","Kit Escolar Dobrável","papel","https://makerworld.bblmw.com/makerworld/model/US600f3774ee7df9/design/2024-09-15_d38a83c042bd9.jpg"],
+[50,"3282467","Porta-canetas com Nome Personalizado","org","https://makerworld.bblmw.com/makerworld/model/US1e9f877de51b41/design/0b4fcf07334d2043.jpg"],
+[51,"2949393","Organizador de Bolsa de Luxo","org","https://makerworld.bblmw.com/makerworld/model/US5eb36fcb778233/design/0e6ecf74e7794d92.png"],
+[52,"1276564","Encantador Conjunto para Colorir de Unicórnios","outros","https://makerworld.bblmw.com/makerworld/model/USa2090134af1044/design/2025-04-04_69d9651b46bff.png"],
+[53,"2229493","Torre de Girar e Empilhar","mont","https://makerworld.bblmw.com/makerworld/model/US129bb1da29a88b/design/2026-01-10_13eb6dad35b45.png"],
+[54,"3390852","Chaveiro Professor(a) Personalizável","ident","https://makerworld.bblmw.com/makerworld/model/US862c4e2c8cc2c7/design/caf6d5c649690468.png"],
+[55,"3381601","Porta-canetas com Nome e Coração","org","https://makerworld.bblmw.com/makerworld/model/1451799342/US4918ae3f59e277/32ba9afkc3/design/fc0d94e6ef445c08.jpg"],
+[56,"1706891","Torre Deslizante/de Empilhar de Formas","mont","https://makerworld.bblmw.com/makerworld/model/US8999798e27a168/design/2025-08-17_7d5f716ce3b9.jpg"],
+[57,"3254773","Coleção de Clipes de Papel Fofos (8 designs)","ident","https://makerworld.bblmw.com/makerworld/model/USdbd74a332d6e4/design/b9c62553750d27be.png"],
+[58,"2952654","Organizador de Mesa Coquette com Laço","org","https://makerworld.bblmw.com/makerworld/model/USb9b9f49af4b1ff/design/35c7ee8360f7973d.jpeg"],
+[59,"1593001","Porta-retratos de Vários Tamanhos","outros","https://makerworld.bblmw.com/makerworld/model/USd9f8ed01a1fe39/design/2025-12-18_1e767ccfef0788.jpeg"],
+[60,"3197725","Suporte de Livros – Companheiro de Estudo","papel","https://makerworld.bblmw.com/makerworld/model/USec2803ca4de99e/design/cd20502b5d3a8c94.jpg"],
+[61,"2693396","Porta-canetas Coruja – Organizador para Professor","org","https://makerworld.bblmw.com/makerworld/model/US6f5ada282e2dfd/design/c2191db0c798d8fa.png"],
+[62,"2302924","Porta-canetas/Porta-lápis de Coração Inclinado","org","https://makerworld.bblmw.com/makerworld/model/US53a15e181b7a04/design/e30d061c334cb467.png"],
+[63,"2925194","Organizador de Mesa Personalizável Urban Mix","org","https://makerworld.bblmw.com/makerworld/model/US48ce122a00ae50/design/865fd7c029df5232.png"],
+[64,"3887356","Estojo Escolar Versátil com Várias Estampas","org","https://makerworld.bblmw.com/makerworld/model/338558611/US24ad89dccbe4b3G/2ll8h1a3xt/design/343dbf62165131e4.jpg"],
+[65,"2969145","Quebra-cabeça de Cachorrinho 3D Montessori","mont","https://makerworld.bblmw.com/makerworld/model/US97370152986d42/design/721ed2ff6c16a1ac.png"],
+[66,"1780927","Estojo em Formato de Lápis","org","https://makerworld.bblmw.com/makerworld/model/USe092afbf36cd3b/design/2025-09-10_7df068a6454558.gif"],
+[67,"2080038","Caixa de Canetas com Tampa Articulada","org","https://makerworld.bblmw.com/makerworld/model/US81de2414bec142/design/2025-12-05_467dadbf933af8.jpeg"],
+[68,"3326648","Porta Lápis Paramétrico com Nome","org","https://makerworld.bblmw.com/makerworld/model/US3b19274dfe1902/design/e3f6dee18c4801fa.jpg"],
+[69,"1752795","Ursos Contadores Educativos com Tigelas","mont","https://makerworld.bblmw.com/makerworld/model/US26b48363baa553/design/2025-08-31_ece74032be6dc8.jpg"],
+[70,"3032689","Girafa Quebra-cabeça 3D Montessori","mont","https://makerworld.bblmw.com/makerworld/model/US788e0a7afff3aa/design/57dde9ac00097297.png"],
+[71,"2693678","Organizador para Professor \"Obrigado Professor\"","org","https://makerworld.bblmw.com/makerworld/model/US6f098d019164df/design/f6155524721e01bb.png"],
+[72,"1942459","Material Didático Língua e Matemática","papel","https://makerworld.bblmw.com/makerworld/model/US8ccfd4251f9302/design/2025-10-30_e2497d1f71cdf.jpeg"],
+[73,"2828722","Porta-lápis de Flor Fofo","org","https://makerworld.bblmw.com/makerworld/model/USaac74bfb296e5b/design/6e4b7617beb407e7.png"],
+[74,"1773163","Porta-canetas em Formato de Nuvem","org","https://makerworld.bblmw.com/makerworld/model/US7d43a38dbff794/design/2026-01-20_10299ed6054fb8.png"],
+[75,"2885882","Leão Quebra-cabeça 3D Montessori","mont","https://makerworld.bblmw.com/makerworld/model/US62f2751136713/design/4bfb3294cc4a9923.png"],
+[76,"2220294","Placa de Cardápio de Café Infantil","outros","https://makerworld.bblmw.com/makerworld/model/USfaeeda06f8baac/design/2026-01-09_57d37545667488.png"],
+[77,"3414997","Pacote Mega de Cortadores de Massinha","outros","https://makerworld.bblmw.com/makerworld/model/US5fb58e0c01de13/design/725e8f41a0f309b8.png"],
+[78,"2883854","Coelho de Motricidade Fina (cotonetes)","mont","https://makerworld.bblmw.com/makerworld/model/USdcc22cf22ca10c/design/ffaef7ebdeb3c5de.png"],
+[79,"1987344","Pingente de Mochila Escolar (estilo Sanrio)","ident","https://makerworld.bblmw.com/makerworld/model/DSM00000001987344/design/2025-11-12_a27d32823294b8.png"],
+[80,"1878592","Páginas para Colorir – Bob Esponja","outros","https://makerworld.bblmw.com/makerworld/model/US5dc235f87dcd4a/design/2025-10-11_bde04b8b807ae.jpeg"],
+[81,"2498575","Organizador de Cadernos e Livros (7 divisórias)","papel","https://makerworld.bblmw.com/makerworld/model/USff3d15fc67451e/design/77f1e049d1fd243f.jpeg"],
+[82,"3359150","Quadro de Rastreamento de Pré-Escrita Reversível","papel","https://makerworld.bblmw.com/makerworld/model/USca8abbca284f35/design/7d3de2c3a6c2a48b.jpeg"],
+[83,"3108222","Armário Escolar Miniatura","org","https://makerworld.bblmw.com/makerworld/model/US6a55bfb53c7ce5/design/2bba0b5585dbea86.jpg"],
+[84,"3023636","Rolos de Números","mont","https://makerworld.bblmw.com/makerworld/model/USc1cf0010f1d72e/design/cd562ba1ddf64abf.jpg"],
+[85,"3470075","Suporte de Página de Livro","papel","https://makerworld.bblmw.com/makerworld/model/US79f42b59cbe31e/design/c27c795d8ed22e26.png"],
+[86,"2325803","Gorro de Inverno para Decorar","outros","https://makerworld.bblmw.com/makerworld/model/US726fac6a0ec408/design/1ad15daa55c9988d.png"],
+[87,"3456718","Jogo de Padrões Lagarta + PDF","mont","https://makerworld.bblmw.com/makerworld/model/US5ec0022deae0a/design/5841acb840e04656.jpeg"],
+[88,"624972","Ajude a Abelha a Construir sua Colmeia","mont","https://makerworld.bblmw.com/makerworld/model/USd40cd5535142fe/design/2024-09-05_3d1f28d56406.webp"],
+[89,"1812810","Conjunto de Matemática Montessori (0–10)","mont","https://makerworld.bblmw.com/makerworld/model/US3d43dc384f654c/design/2025-09-20_260cdf234b2468.jpeg"],
+[90,"3350190","Decore o Presentinho com Blocos","outros","https://makerworld.bblmw.com/makerworld/model/US6c3fc850b18c71/design/9a87dc9916bb3f6d.png"],
+[91,"3310285","Régua em Formato de Lápis (15 cm)","papel","https://makerworld.bblmw.com/makerworld/model/USa01fd90d7c9e81/design/7bbf87eb58ab6dca.jpg"],
+[92,"2861781","Auxiliar de Leitura – Criança Escolar","papel","https://makerworld.bblmw.com/makerworld/model/US91ebfe56c59a08/design/5427874627b04b69.jpg"],
+[93,"3894085","Estojos Escolares Volta às Aulas Personalizáveis","org","https://makerworld.bblmw.com/makerworld/model/3251004621/US843ff0a3632156G/8jqvj23yaf/design/4b50f0350659bfe7.jpg"],
+[94,"2006213","Tampa de Lápis para Ponta do Dedo","ident","https://makerworld.bblmw.com/makerworld/model/US1416f641d1054b/design/2025-11-16_a05b0da2df639.jpg"],
+[95,"1394490","Caixa de Quebra-Cabeça do Alfabeto","mont","https://makerworld.bblmw.com/makerworld/model/US71adc232c42b39/design/2025-05-07_f26fbc19f127d.jpeg"],
+[96,"1914296","Coleção de Dinossauros XXL","outros","https://makerworld.bblmw.com/makerworld/model/US66b35099d20b78/design/2025-10-22_e769ecef644948.png"],
+[97,"2719716","Quebra-cabeça Modular de Rosto – Emoções","mont","https://makerworld.bblmw.com/makerworld/model/USe265edc444e9fc/design/d913a45e7784a70c.png"],
+[98,"3357416","Chaveiro Paramétrico de Clicker com Nome","ident","https://makerworld.bblmw.com/makerworld/model/US8244d6059d28b/design/01a085d06b2f5480.jpg"],
+[99,"3350156","Etiqueta de Mochila Paramétrica Personalizada","ident","https://makerworld.bblmw.com/makerworld/model/USf2fa3155e03ef9/design/a18041fc974876ae.jpg"],
+[100,"1677551","Porta-canetas de Bichinhos (gato, cão, urso, porco, coruja)","org","https://makerworld.bblmw.com/makerworld/model/USaf18faec2afb23/design/9043b4a4807bef05.png"]
+];
+
+// Descrições resumidas em português, baseadas na página de cada modelo no MakerWorld
+const DESC = {
+  "606806": "Estojo dobrável com duas réguas de 12 cm, um estêncil e um suporte para lápis. Tudo se prende com um parafuso e cabe na mochila.",
+  "624972": "Jogo modular em formato de colmeia para aprender a tabuada de multiplicação de forma visual. Cada peça hexagonal se conecta às outras, em um quebra-cabeça de operações e resultados.",
+  "627197": "Peças numéricas impressas em PLA, com ímãs de neodímio de 6 x 2 mm. Impressão sem suportes, ideal para aulas de matemática.",
+  "983251": "Cobrinha em estilo Q-version, com olhos de 6 mm. Fofa e pequena, funciona como item de estojo ou enfeite.",
+  "1047745": "Caixa de atividades em formato de maçã, inspirada em Montessori. Estimula motricidade fina, criatividade e concentração em crianças de 3 a 6 anos.",
+  "1235028": "Conjunto de carimbos com emoções (feliz, triste, surpreso, bravo, entre outros). Serve para brincar com massinha e trabalhar as emoções.",
+  "1276564": "Três desenhos de unicórnio para colorir, impressos em branco. Boa opção para atividades de artes, festas e lembrancinhas.",
+  "1394490": "Caixa de viagem com peças de letras que se encaixam na tampa. Permite montar palavras e guardar tudo dentro da caixa, com fecho magnético.",
+  "1591828": "Quebra-cabeça de alfabeto para crianças a partir de 3 anos, para ensinar as letras de forma lúdica na pré-escola.",
+  "1593001": "Porta-retratos para fotos de 4,3 x 7,8 cm, com suporte integrado para mesa ou prateleira. Há perfis para outros tamanhos, como 50 x 75 mm e 100 x 150 mm.",
+  "1600837": "Porta-lápis com nome personalizado. O nome é impresso em partes positiva e negativa e colado depois. Há uma versão maior disponível.",
+  "1626663": "Sapato simplificado com furos espaçados, para as crianças praticarem como passar e amarrar o cadarço. Pode ser ampliado ou reduzido.",
+  "1640838": "Caracol com carapaça de arcos coloridos removíveis. As crianças empilham e desempilham os arcos, desenvolvendo cores, lógica e motricidade.",
+  "1677551": "Porta-canetas em formato de bichinhos (gato, cão, urso, porco e coruja). Não precisa de suporte nem de troca de cor, e tem duas divisórias.",
+  "1706891": "Torre para empilhar e encaixar formas coloridas. Inclui PDF com cartões de atividades para trabalhar formas, padrões, contagem e vocabulário.",
+  "1724945": "Estojo de lápis de dois andares com formato hexagonal. A dobradiça já vem impressa junto, sem necessidade de montagem ou peças extras.",
+  "1752795": "Conjunto de ursinhos coloridos e tigelas para ensinar cores, contagem e ordenação. Pode ser impresso em uma cor só ou com cada prato em uma cor diferente.",
+  "1773163": "Organizador de mesa em forma de nuvem, com divisórias internas para separar canetas e pequenos itens. Impresso sem suportes.",
+  "1780927": "Estojo em formato de lápis, com duas camadas e tampa com dobradiça impressa. Possui área para escrever um nome personalizado e tem versão mais recente com alças atualizadas.",
+  "1784768": "Caixa de formas em que cada peça só entra na fenda correspondente. Ajuda a reconhecer formas e a coordenação mão-olho, para crianças pequenas.",
+  "1812810": "Conjunto em formato Montessori com números de 0 a 10 e objetos para contar. Torna a matemática concreta para as crianças.",
+  "1848681": "Porta-lápis personalizável com o nome e a palavra \"Professora\" em destaque. Suporta objetos de até 8 cm de altura e é um bom presente de fim de ano.",
+  "1878592": "Páginas para colorir com personagens do Bob Esponja, em um arquivo de impressão.",
+  "1914296": "Coleção grande com dezenas de dinossauros e animais pré-históricos para imprimir e brincar.",
+  "1934952": "Quebra-cabeça de animais que se encaixam em uma moldura, desenvolvendo motricidade fina e reconhecimento de formas e cores. Inclui adaptador para o carrinho de bebê.",
+  "1942459": "Material de apoio didático para reforço escolar e pedagogia, com atividades de língua e matemática.",
+  "1973112": "Parafusos grandes, cada um com uma porca a mais que o anterior, para contar brincando. Faz parte de uma série de brinquedos Montessori.",
+  "1987344": "Pingente de mochila em estilo Sanrio, com flor. Impresso desmontado, em peça cheia.",
+  "1997614": "Gaveteiro de mesa com gavetas de ursinho, gatinho, coelhinho e porquinho. As gavetas podem ser impressas separadamente e não precisam de suporte.",
+  "2006213": "Adaptador que encaixa na ponta com borracha do lápis, para lápis de 7,4 a 7,5 mm de diâmetro. Ajuda a segurar o lápis no ponto certo.",
+  "2080038": "Caixa em duas partes com tampa que se encaixa na dobradiça. Ótima para guardar lápis de cor e canetinhas. Impressa sem suportes.",
+  "2203391": "Versão dos bastões numéricos de Montessori feita para imprimir com 5 cores, ideal para AMS de 4 slots ou troca manual de filamento.",
+  "2220294": "Cardápio de faz de conta para cafeterias de brincadeira, com itens e preços para as crianças atenderem clientes.",
+  "2229493": "Brinquedo de empilhar com haste central e nove discos que giram e deslizam sobre ela, para trabalhar cores e motricidade fina.",
+  "2302924": "Porta-lápis em formato de coração inclinado, com três áreas internas para canetas, lápis e borrachas. Impresso sem suportes.",
+  "2312980": "Atividade em que a criança encaixa letras nos recortes correspondentes. Trabalha reconhecimento de letras e motricidade fina.",
+  "2325803": "Gorro de inverno com furos de 42 mm para decorar com pinos, blocos ou bolinhas. Inclui cartões de atividades para jogar em grupo.",
+  "2330877": "Organizador de mesa com laço 3D, com dois compartimentos profundos e uma bandeja para post-its ou borrachas. Impresso sem suportes.",
+  "2364558": "Tabuleiro para aprender frações pelo método Montessori. Mede 17 x 12 cm e é econômico de imprimir.",
+  "2478456": "Marcador de nome 3D que encaixa no lápis. Pode ser redimensionado e personalizado com qualquer nome. Impresso em PLA.",
+  "2498575": "Suporte com 7 divisórias para organizar cadernos, agendas e livros na vertical. Economiza espaço na mesa.",
+  "2571226": "Conjunto de quatro rostos com emoções (feliz, surpreso, triste e bravo), com furos para encaixar limpadores de cachimbo e cabelos. Trabalha emoções e motricidade.",
+  "2587930": "Kit de brincadeira sensorial com ferramentas como colheres e pás, para explorar texturas e formas.",
+  "2693396": "Porta-canetas decorativo em forma de coruja com capelo acadêmico, em cima de um galho. Presente para professores.",
+  "2693678": "Porta-lápis com a silhueta de professor e aluno dividindo um coração. Tem espaço para canetas e pequenos itens. Precisa de cola para fixar a frase.",
+  "2713869": "Conjunto de formas abertas para brincar e montar, desenvolvendo percepção espacial e motricidade fina.",
+  "2719716": "Peças de rosto para misturar e combinar expressões. Faz parte de uma coleção de bocas, olhos, cabelos e acessórios.",
+  "2724278": "Armário de mesa em versão padrão e mini. A porta trava com um pedaço de filamento, sem outras peças.",
+  "2755404": "Estêncil para aprender a escrever letras com o traço certo. Tem versões para escolas que ensinam o k sem laço e um x alternativo.",
+  "2795327": "Desenhos de personagens kawaii para colorir, decorar ou usar como carimbo para massinha. Boa opção para atividades criativas.",
+  "2828722": "Organizador de mesa em forma de flor, com um copo central para lápis e bandejas em pétalas para clipes, borrachas e post-its.",
+  "2830368": "Brinquedo Montessori com cinco pesos de tamanhos diferentes, para comparar tamanhos e trabalhar raciocínio lógico e motricidade. Impresso sem suportes.",
+  "2838598": "Porta-canetas em formato de pilha de livros com texto personalizável. Presente ideal para professores.",
+  "2861781": "Régua de leitura para as crianças acompanharem as linhas. Inclui versão em branco para personalizar.",
+  "2883854": "Coelho para preencher com cotonetes, palitos ou outros materiais macios. Trabalha pinça, coordenação e concentração.",
+  "2885796": "Quebra-cabeça 3D de elefante, com peças que se encaixam para montar o animal. Estilo Montessori.",
+  "2885882": "Quebra-cabeça 3D de leão, com peças que se encaixam para montar o animal. Estilo Montessori.",
+  "2918271": "Régua de leitura sem escrita, para os primeiros leitores. Pode ser personalizada depois, e a versão mais fina também serve de marcador.",
+  "2924469": "Chaveiro sensorial com clicker de teclado e rolamento 608, com textura espinhosa. Precisa de um rolamento 608 e um switch de teclado para montar.",
+  "2925194": "Organizador de mesa com texto personalizável em relevo. Você escolhe a palavra, a fonte e o efeito 3D no fatiador.",
+  "2949393": "Organizador de mesa em formato de bolsa de luxo, com vários compartimentos e bolsos laterais para canetas, pincéis e pequenos itens.",
+  "2952654": "Organizador com compartimentos em camadas para canetas, lápis e tesouras, e bandejas para fitas e clipes. Decorado com laços.",
+  "2969145": "Quebra-cabeça 3D de cachorrinho com peças que se encaixam para montar o animal. Estilo Montessori.",
+  "2970814": "Chaveiro com coração e painel para nome em relevo, para mochilas, estojos e lembrancinhas. A fonte pode ser trocada no fatiador.",
+  "3023636": "Três rolos com números para usar com massinha ou em jogos de reconhecimento de números.",
+  "3032689": "Girafa em peças que se encaixam e fica em pé quando montada. Estilo Montessori.",
+  "3038267": "Estojo com bandeja superior removível e compartimento inferior grande. Não precisa de ferragens para montar.",
+  "3055482": "T-Rex em peças que se encaixam, fácil de montar. Educativo e bom para estimular lógica e criatividade.",
+  "3090425": "Brinquedo Montessori de sequência de cores: as peças entram pela boca do dino e passam pelo corpo. A criança confere se a sequência está correta.",
+  "3108222": "Armário escolar em miniatura para organizar a mesa.",
+  "3165396": "Estojo com tampa rosqueada para guardar lápis e canetas. Versão 2 disponível no próprio MakerWorld.",
+  "3197725": "Suporte de livros com design em ondas, para segurar livros didáticos de até 20 mm de espessura. Também serve como suporte de tablet.",
+  "3198740": "Marcador 2 em 1 com régua de 15 cm e janela de leitura para acompanhar as linhas. O nome é personalizável no Bambu Studio.",
+  "3254773": "Coleção de oito clipes decorativos (gato, flores, coroa, nuvens, folha, peças de quebra-cabeça). Servem para marcar páginas e decorar cadernos.",
+  "3268156": "Miniatura de botijão de gás P13 em três modelos (mini, normal e com rosca). Pode ser usada como chaveiro, enfeite ou em maquetes.",
+  "3279676": "Caixa de correio com fenda para cartões e dispensador de notas no formato de envelope (DIN A7). Ideal para assembleias e tutorias. Montagem em duas partes.",
+  "3285251": "Gerador paramétrico que cria até 30 acessórios com nomes para lápis e canetas, em modos uniforme, zigue-zague e cores alternadas.",
+  "3299653": "Cesta de compras de brinquedo com alças duplas, no mesmo estilo do Mercadinho de brinquedo.",
+  "3310285": "Régua de 15 cm com formato de lápis e marcações de 0 a 15 cm, com subdivisões em milímetros. Otimizada para impressão multicor.",
+  "3324466": "Régua infantil com nome personalizável e cinco estênceis: estrela, coração, círculo, triângulo e quadrado.",
+  "3326648": "Porta-lápis em formato de lápis, com nome em relevo. Largura, profundidade, número de compartimentos e tamanho do nome são ajustáveis.",
+  "3350156": "Etiqueta de mochila paramétrica com três linhas de texto editáveis, para nome, turma e contato.",
+  "3350190": "Atividade de construção em três níveis: a criança preenche os quadradinhos com blocos coloridos, sozinha ou seguindo um cartão de instruções.",
+  "3357416": "Clicker personalizado com letras ou números digitados por você. Tem alça para chaveiro e pode ser usado como brinquedo ou enfeite.",
+  "3359150": "Quadro reversível para treinar traçados de pré-escrita com estilete. Pode ser reutilizado várias vezes.",
+  "3381601": "Porta-canetas com nome personalizado na frente e compartimentos internos. Versão com colagem não precisa de suporte.",
+  "3390852": "Chaveiro paramétrico com caderno, régua, nome e porta-lápis. Você escolhe entre 22 fontes e até 4 cores. Presente para professores.",
+  "3414997": "Seis cortadores para massinha de modelar: pizza, zigue-zague, bolhas, desfiador e outros. Cada um imprime em menos de 30 minutos.",
+  "3456718": "Atividade de contagem e padrões para pré-escola, inspirada em A Lagarta Muito Faminta. Inclui cartões de padrões em PDF.",
+  "3470075": "Suporte leve para deixar o livro aberto com uma mão. O polegar passa pelo furo central e as abas seguram as páginas.",
+  "3486231": "Gatinho que abraça o lápis. Também existe um modelo com cauda articulada, de outro criador.",
+  "3548747": "Quebra-cabeça de peças coloridas com a máscara do Homem-Aranha, para montar e reconhecer formas.",
+  "3555837": "Fidget de mesa em formato de lápis, com mecanismo telescópico que estende como uma espada.",
+  "3584948": "Conjunto de comidas de brinquedo com temas natalinos, como waffles, bacon, cereais e torradas, para cozinhas de brincadeira.",
+  "3866227": "Estojo com tampa deslizante e nome personalizável, com cerca de 18 x 6 x 3 cm. Não precisa de AMS.",
+  "3874510": "Coleção de três estojos pastel (morangos, coelhinho e nuvem estrelada) com tampa deslizante. Impressão sem suportes.",
+  "3887356": "Estojo com várias estampas, puxadores e combinações de cores, com cerca de 18 x 6 x 3 cm. Opções para meninos e meninas.",
+  "3894085": "Estojos paramétricos para meninos. Clique em Customize no MakerWorld para colocar o nome da criança e gerar um estojo único.",
+  "3899969": "Kit com nome personalizado: duas réguas de 15 cm, marcadores de matérias, chaveiros, tag de mochila e protetor de lápis. Temas masculino e feminino."
+};
+
+const PRODUCTS = RAW.map(([rank, id, name, cat, img]) => ({
+  rank, id, name, cat, img, desc: DESC[id] || ""
+}));
+
+// Subcategorias por palavras-chave do nome
+const SUBS = {
+  org: ["Estojos", "Porta-canetas", "Organizadores de mesa", "Armários"],
+  mont: ["Quebra-cabeças", "Contagem e números", "Formas e empilhar", "Letras e alfabeto", "Outros"],
+  ident: ["Nomes para lápis", "Chaveiros", "Acessórios de mochila", "Clipes e tampas"],
+  papel: ["Réguas", "Leitura", "Pré-escrita", "Kits e cadernos"],
+  outros: ["Colorir", "Massinha", "Faz de conta", "Outros"]
+};
+function subOf(p) {
+  const n = p.name.toLowerCase();
+  switch (p.cat) {
+    case "org":
+      if (/armário|armario|gaveteiro/.test(n)) return "Armários";
+      if (/estojo/.test(n)) return "Estojos";
+      if (/canet|porta[- ]?lápis|porta[- ]?lapis|coruja|coração|nuvem|flor|bichinh|professor/.test(n)) return "Porta-canetas";
+      return "Organizadores de mesa";
+    case "mont":
+      if (/quebra|puzzle|peças|encaix/.test(n)) return "Quebra-cabeças";
+      if (/contagem|número|numero|contar|bastões|sorter|parafus|tabuada|matemática|matematica|fraç|fraco|frac|rolos|ursos|colmeia|abelha|dinos/.test(n)) return "Contagem e números";
+      if (/empilh|torre|formas|caixa mágica|caixa magica|caracol|mori|sorter|stack/.test(n)) return "Formas e empilhar";
+      if (/letra|alfabeto/.test(n)) return "Letras e alfabeto";
+      return "Outros";
+    case "ident":
+      if (/chaveiro|clicker|pingente/.test(n)) return "Chaveiros";
+      if (/mochila|etiqueta/.test(n)) return "Acessórios de mochila";
+      if (/clipe|tampa|protetor|ponteira/.test(n)) return "Clipes e tampas";
+      return "Nomes para lápis";
+    case "papel":
+      if (/régua|regua|ruler/.test(n)) return "Réguas";
+      if (/leitura|leitor|marcador|suporte de (página|livro|livros)|auxíl|auxil/.test(n)) return "Leitura";
+      if (/pré-escrita|pre-escrita|estêncil|estencil|escrita|traçado|tracado/.test(n)) return "Pré-escrita";
+      return "Kits e cadernos";
+    case "outros":
+      if (/colorir|kawaii|unicórn|unicorn|desenho|para colorir/.test(n)) return "Colorir";
+      if (/massinha|carimbo|cortador|massa/.test(n)) return "Massinha";
+      if (/mercad|cozinha|café|cafe|cardápio|cardapio|comida|cesta|natal|brinc/.test(n)) return "Faz de conta";
+      return "Outros";
+  }
+  return "Outros";
+}
+PRODUCTS.forEach(p => { p.sub = subOf(p); p.top = "escola"; });
+
+// Categorias do MakerWorld com descrição (top, id, nome, imagem, descrição)
+const NEW_ITEMS = [
+["home","2533931","Letras Decorativas Bubble para Parede","https://makerworld.bblmw.com/makerworld/model/USe5671b33f42d66/design/2af9963c1893769e.jpg","Letras decorativas em estilo boutique para quarto infantil, sem o preço das peças frágeis."],
+["home","2518078","Tigela Casca de Ovo com Coelho – Páscoa","https://makerworld.bblmw.com/makerworld/model/USc092fd3f253df7/design/0e28ad97c246e137.png","Tigela em formato de casca de ovo com coelho, para decoração de Páscoa. Nova versão com melhor qualidade de impressão."],
+["home","3209763","Dunetta","https://makerworld.bblmw.com/makerworld/model/USe45e966873fc7c/design/48163f585d59a279.jpeg","Modelo decorativo Dunetta, com bom acabamento estético, impresso em PLA Wood."],
+["home","2340233","Tigela de Malha Quadrada (4 tamanhos)","https://makerworld.bblmw.com/makerworld/model/US418f0083a9abb8/design/8caa76e6ab8b006e.png","Tigela leve de malha quadrada, rápida de imprimir e resistente para uso diário. Disponível em 4 tamanhos."],
+["home","2683317","Quadro de Chaves B-Home Premium","https://makerworld.bblmw.com/makerworld/model/US9c6c810cee049c/design/746f277b3bf41cec.png","Quadro de chaves com 7 ganchos e 2 compartimentos, em design moderno."],
+["home","2796461","Porta-livros Casa Pixi","https://makerworld.bblmw.com/makerworld/model/USee8739a5f60675/design/7998293ad88ff98b.jpg","Suporte de livros em formato de casa. Nova versão com borda mais alta para os livros não caírem."],
+["home","2699152","Prateleira Organizadora de Entrada com Ganchos","https://makerworld.bblmw.com/makerworld/model/USa7f825a5dfc486/design/efe9a4bc45fffccb.png","Prateleira de entrada com ganchos para chaves e textura em linhas curvas."],
+["home","1763270","Família Aplique \"Home\" com Nomes","https://makerworld.bblmw.com/makerworld/model/USc9f6b9a43dd841/design/2eef2e3ef33ca3a4.png","Aplique decorativo com a palavra Home, com espaço para vários nomes personalizados."],
+["home","1889152","Castiçais Japandi (duo)","https://makerworld.bblmw.com/makerworld/model/US9c48e811172d1c/design/2025-10-15_9a95be9543b478.png","Dois castiçais minimalistas com estrias finas, para uma atmosfera aconchegante e elegante."],
+["home","3438159","Porta-retratos Barrocos em Miniatura (5 peças)","https://makerworld.bblmw.com/makerworld/model/USb9d315b447bcf4/design/9933dc83b074d077.png","Conjunto de cinco porta-retratos em miniatura estilo barroco, com ornamentos florais e formas variadas."],
+["home","2587793","Organizador de Chás com Gavetas (180 saquinhos)","https://makerworld.bblmw.com/makerworld/model/US907f95469752f5/design/f09aae4255049ab5.png","Caixa organizadora de chás com gavetas, para até 180 saquinhos de chá."],
+["home","1815848","Bandeja Organizadora Elegante","https://makerworld.bblmw.com/makerworld/model/US12b677944ff348/design/2025-09-21_8dcf8cb663b11.jpeg","Bandeja de formato orgânico para joias, chaves e pequenos objetos, com visual minimalista."],
+["home","2211015","Prateleira de Parede Derretida","https://makerworld.bblmw.com/makerworld/model/US5104514e08055d/design/2026-01-06_a45a2ecbdbd2c8.jpg","Prateleira de parede com efeito escorrido, design moderno e artístico."],
+["home","2428984","Caixa de Lenços Canelada","https://makerworld.bblmw.com/makerworld/model/USa96000885ba93a/design/325dfa7006f767fd.jpg","Caixa de lenços de design canelado, para lenços cosméticos padrão, com tampa de encaixe."],
+["home","1595031","Painel Hexagonal Estilo Skadis v2","https://makerworld.bblmw.com/makerworld/model/USb3fddf168bea30/design/2025-07-11_6748c66d2c496.jpg","Painel hexagonal tipo Skadis, versão 2, com furo de parafuso maior. Teste os acessórios antes de imprimir."],
+["home","2867445","Vaso Grande de Seda Plissada","https://makerworld.bblmw.com/makerworld/model/USb743f30a13b5be/design/e0ca01bfd91e6043.png","Vaso decorativo de textura plissada, com boa qualidade de impressão."],
+["home","2350771","Bandeja Decorativa HOME","https://makerworld.bblmw.com/makerworld/model/USb7d2c0430201cc/design/191046a807a09c2f.jpg","Bandeja decorativa orgânica com a palavra Home, para estilo escandinavo e minimalista."],
+["home","2360537","Suporte de Pincéis Laço (Q_Craft)","https://makerworld.bblmw.com/makerworld/model/US6bc5d33fb8ce5e/design/c7ec337351f52ca3.png","Suporte de pincéis em forma de laço, em duas medidas. Com seda, recomenda-se imprimir mais devagar para um acabamento mais brilhante."],
+["home","2799345","Organizador de Maquiagem e Mesa","https://makerworld.bblmw.com/makerworld/model/USbcbfa2c8457ef6/design/ff5875cc3908f1ce.jpeg","Organizador de mesa e de parede com acabamento canelado, para maquiagem e pequenos itens."],
+["home","1641939","Porta-vinho Voronoi","https://makerworld.bblmw.com/makerworld/model/US985ac995ce6a0c/design/2025-07-26_a41d8790dc2c98.png","Porta-garrafa de vinho autoportante, que se firma com o próprio peso da garrafa."],
+["home","2759825","Peça Decorativa Pétala","https://makerworld.bblmw.com/makerworld/model/USd31f3757de3a36/design/e809c70e93dd04ff.jpg","Peça decorativa da coleção de formas orgânicas e fluidas, com transições suaves."],
+["home","3430779","Bandeja de Natal com Gnomo","https://makerworld.bblmw.com/makerworld/model/US9d3721b5e52c70/design/da03bb3b04cc7d2d.jpg","Bandeja decorativa de Natal com gnomo e vila de inverno, para organizar pequenos objetos."],
+["home","2848357","Bandejas de Pérola (10 formatos, Q_Craft)","https://makerworld.bblmw.com/makerworld/model/US5a882bced7cd86/design/d9c20f31c594adba.png","Conjunto de bandejas de bordas arredondadas em 10 formatos, para decoração e organização."],
+["home","1781774","Cesto de Malha Personalizável","https://makerworld.bblmw.com/makerworld/model/US96efc280ff2b60/design/2025-11-22_74cc09a48e85f8.png","Cesto leve de malha, para toalhas, carteiras, frutas e objetos do dia a dia."],
+["home","3029437","Casinhas Coloridas em Miniatura","https://makerworld.bblmw.com/makerworld/model/US8c7304aecef987/design/3222db2fac4a2b57.jpg","Miniaturas de casas em seis temas de cores, para montar como peça de mesa."],
+["home","1078259","Jogo de Potes com Tampa Vazada","https://makerworld.bblmw.com/makerworld/model/US6f85bb675c3675/design/2026-01-15_005fac1ac1dd8.png","Conjunto de três potes com tampa vazada, para acentuar a decoração moderna."],
+["home","3208652","Bandeja Esfera (2 versões)","https://makerworld.bblmw.com/makerworld/model/US2bd19d240313ca/design/448adf72cb5e9450.png","Bandeja com duas versões: uma com textura felpuda e outra com acabamento liso."],
+["home","2719175","Bandeja Multiuso Moderna","https://makerworld.bblmw.com/makerworld/model/US5d1a8823725ea5/design/5bf29fcbfc45c451.jpeg","Bandeja porta-objetos de design moderno e minimalista, com base texturizada."],
+["home","3362324","Casa Iluminada com Janelas Laterais","https://makerworld.bblmw.com/makerworld/model/US34eff62dd596a9/design/83fe6a2b31fe0b95.jpg","Casinha iluminada com janelas laterais, para decoração de inverno."],
+["home","2818971","Grade de Ponto Cruz Paramétrica","https://makerworld.bblmw.com/makerworld/model/US3d25a98441f727/design/5478e24740979932.jpeg","Gerador paramétrico de base de ponto cruz, com formatos e tamanhos personalizáveis."],
+["home","2506765","Conjunto de Recipientes com Tampa (Q_Craft)","https://makerworld.bblmw.com/makerworld/model/US2327209d642dc2/design/1ce6d36e853f3ff9.png","Conjunto de recipientes com tampa e bandeja circular. Use o arquivo 3MF e não altere o tamanho, para a tampa encaixar bem."],
+["home","2876970","Ganso Decorativo (com e sem AMS)","https://makerworld.bblmw.com/makerworld/model/2025743925/USa37d095d01fe8/yqf2ui2zjb/design/53831d335c45df51.png","Ganso decorativo em brinquedo, com versões para impressoras com e sem AMS."],
+["home","2833703","Organizador de Maquiagem, Perfumes e Joias","https://makerworld.bblmw.com/makerworld/model/US2cf3d460cf2caa/design/2301e208af61cb47.jpeg","Organizador para maquiagem, perfumes e joias, com vários compartimentos."],
+["home","3234415","Bandeja Oval Personalizável","https://makerworld.bblmw.com/makerworld/model/US46b29c43e2636e/design/dafd6f2a68a48a54.png","Bandeja oval minimalista com borda canelada. As dimensões podem ser ajustadas no fatiador."],
+["home","3335073","Bandeja Decorativa de Textura de Tricô","https://makerworld.bblmw.com/makerworld/model/USf4c6d6c9e590e1/design/fd73194a73683fd5.jpeg","Bandeja decorativa com textura de tricô, com aspecto artesanal e aconchegante."],
+["home","2511143","Conjunto Decorativo Lar Aconchegante (Q_Craft)","https://makerworld.bblmw.com/makerworld/model/US1d0d53c881d854/design/64a33c8ed5f9c73f.png","Conjunto de peças decorativas em tons suaves: bandeja circular, letras HOME e vaso listrado."],
+["home","2557367","Pedestal Deko Home","https://makerworld.bblmw.com/makerworld/model/USc1308ca0f717d3/design/bdcff7abde528e07.jpg","Pedestal com as letras HOME (100 mm de altura) e vaso com estampa de listras."],
+["home","2583249","Cesto Empilhável Vazado","https://makerworld.bblmw.com/makerworld/model/USebe7f2d3023c8/design/c004a476f3ff8a25.jpg","Cesto vazado empilhável, com paredes e alças reforçadas e design em colmeia."],
+["home","2799527","Envelope de Parede Fosco","https://makerworld.bblmw.com/makerworld/model/2648034985/USe534e1314e5866/cmfgc6vwuz/design/2f47bb6f1667fbbd.png","Envelope de parede com perfil de suporte reforçado, para evitar que os suportes quebrem na impressão."],
+["home","2075071","Organizador de Canto Modular e Ventilado","https://makerworld.bblmw.com/makerworld/model/USae3b485a25dd7f/design/2025-12-04_45981e79c3a62.png","Organizador de canto modular e empilhável, com ventilação, para bancada ou despensa."],
+["home","2367309","Conjunto Decorativo Wabi-Sabi (Q_Craft)","https://makerworld.bblmw.com/makerworld/model/USb8f8926ecdd434/design/18c3da2b57e5462a.png","Conjunto de mesa com vaso, velas e bandejas de estrias suaves e acabamento cerâmico."],
+["home","2779862","Incensário em Forma de Gato","https://makerworld.bblmw.com/makerworld/model/US4ac0b43cb53d2d/design/8d3b678e1600f746.png","Incensário em forma de gatinho, com bandeja de 20 cm."],
+["home","3147383","Organizador Ondulado de Maquiagem e Perfumes","https://makerworld.bblmw.com/makerworld/model/US65a6081ee84e8f/design/df6a5f2fcda59ea8.jpeg","Organizador de bancada com prateleira curva para perfumes e bordas ondulas para cosméticos."],
+["home","3325619","Coração Japandi Canelado","https://makerworld.bblmw.com/makerworld/model/USfb055f09569837/design/638d79abbcbaa291.png","Peça decorativa em forma de coração, com estrias verticais em estilo japandi."],
+["home","1009172","Saboneteira Oval com 4 Divisórias","https://makerworld.bblmw.com/makerworld/model/USa75f9dce512484/design/2025-01-19_d5ec6533b56ef.png","Saboneteira oval com divisórias removíveis, para sabonetes em barra."],
+["home","1520536","Lavador de Legumes e Frutas AquaVortex","https://makerworld.bblmw.com/makerworld/model/UScc579e9368877f/design/9482690e7e00d63e.png","Lavador e coador que usa a pressão da torneira para lavar legumes e frutas. Impressão sem suportes."],
+["home","2759631","Prateleira ArchLine com Porta-chaves (V2)","https://makerworld.bblmw.com/makerworld/model/US2bd746584ad6c2/design/97140b57b49e10d8.png","Prateleira de parede com porta-chaves, versão 2 com mais resistência e durabilidade."],
+["home","3334220","Bandeja Retangular de Contas","https://makerworld.bblmw.com/makerworld/model/US3af91b2bf3989d/design/f68b9c3ceb0a2803.png","Bandeja decorativa oval com borda de contas e centro plano, para organizar pequenos itens."],
+["home","2005410","Luminária Espiral E27","https://makerworld.bblmw.com/makerworld/model/US4a22538f2da6c/design/2025-11-16_43111208b0d13.jpeg","Luminária com design em espiral e pequenos furos para difundir a luz."],
+["home","2177926","Bandeja Oval Canelada para Penteadeira","https://makerworld.bblmw.com/makerworld/model/USdfdd7bb29f43f7/design/2025-12-30_ce90185186b3.jpeg","Bandeja de cabeceira canelada, em formato de pílula, para joias e cosméticos."],
+["home","2385762","Vaso Espiral Primavera","https://makerworld.bblmw.com/makerworld/model/USfbd8d8dc0c859c/design/51ba429fdcc84484.png","Vaso em espiral com nervuras verticais e formato de ampulheta, para decoração de primavera."],
+["home","2676745","Caixa de Concha de Seda","https://makerworld.bblmw.com/makerworld/model/USb36740511d2ac3/design/fd97345696042d1b.jpg","Caixa em formato de concha com acabamento de seda, impressa sem suportes."],
+["home","2072346","Vaso Aura","https://makerworld.bblmw.com/makerworld/model/USbaa024e21fd0a7/design/2025-12-13_d8572ef66b5db.jpeg","Vaso de tela com prato combinando, em estilo minimalista e refinado."],
+["home","1941319","Dispenser de Sabonete Estético","https://makerworld.bblmw.com/makerworld/model/USce967937d2ee5f/design/2025-10-30_b2d92b7f6231d8.jpg","Dispenser para sabonete líquido, loção ou álcool gel, com design elegante."],
+["home","2897058","Caixa Grande Melodia com Gavetas","https://makerworld.bblmw.com/makerworld/model/US4444c321098353/design/6b8f5ecbb48dd6c5.jpg","Caixa de gavetas decorada com morango e personagem, com medidas indicadas e uso de AMS para os detalhes."],
+["escritorio","1572338","Cubo Infinito Fidget","https://makerworld.bblmw.com/makerworld/model/US2ecaa913482ae4/design/6262bb404aee281b.jpg","Fidget em movimento, impresso já montado (print in place), para alívio do estresse e concentração."],
+["escritorio","2876970","Ganso Decorativo (com e sem AMS)","https://makerworld.bblmw.com/makerworld/model/2025743925/USa37d095d01fe8/yqf2ui2zjb/design/53831d335c45df51.png","Ganso decorativo em brinquedo, com versões para impressoras com e sem AMS."],
+["escritorio","2719175","Bandeja Multiuso Moderna","https://makerworld.bblmw.com/makerworld/model/US5d1a8823725ea5/design/5bf29fcbfc45c451.jpeg","Bandeja porta-objetos de design moderno e minimalista, com base texturizada."],
+["pascoa","2518078","Tigela Casca de Ovo com Coelho","https://makerworld.bblmw.com/makerworld/model/USc092fd3f253df7/design/0e28ad97c246e137.png","Tigela em formato de casca de ovo com coelho, para decoração de Páscoa."],
+["pascoa","2385762","Vaso Espiral Primavera","https://makerworld.bblmw.com/makerworld/model/USfbd8d8dc0c859c/design/51ba429fdcc84484.png","Vaso em espiral com nervuras verticais e formato de ampulheta, para decoração de primavera."],
+["diasmaes","2799527","Envelope de Parede Fosco","https://makerworld.bblmw.com/makerworld/model/2648034985/USe534e1314e5866/cmfgc6vwuz/design/2f47bb6f1667fbbd.png","Envelope de parede com perfil de suporte reforçado, para presentear com um cartão."],
+["brinquedos","2658901","Bola Fidget Torcida","https://makerworld.bblmw.com/makerworld/model/USc888f086d09ca3/design/47aa957fba48e0e8.gif","Bola fidget com segmentos curvos articulados, impressa em movimento (print in place)."],
+["brinquedos","1536241","Cone Fidget Espiral","https://makerworld.bblmw.com/makerworld/model/UScc20b36ef7010a/design/2025-06-20_f64ebf63cad84.jpg","Fidget em cone espiral com passagem de peça, para girar e relaxar."],
+["brinquedos","1572338","Cubo Infinito Fidget","https://makerworld.bblmw.com/makerworld/model/US2ecaa913482ae4/design/6262bb404aee281b.jpg","Fidget em movimento, impresso já montado (print in place), para alívio do estresse."],
+["brinquedos","2917888","Fidget Clicker Keycap Compacto","https://makerworld.bblmw.com/makerworld/model/US24f49e49562073/design/8519b10a1cee632a.png","Clicker compacto com letra em destaque, para usar com a sensação de teclado mecânico."],
+["brinquedos","2575283","Caneca Fidget Surpresa","https://makerworld.bblmw.com/makerworld/model/US4354e3cf71e49/design/9e91587ec717df86.gif","Caneca fidget de brincadeira, com instruções de montagem e de impressão."],
+["brinquedos","1755208","Fidget de 10 Estrelas","https://makerworld.bblmw.com/makerworld/model/US6a3e0154a93134/design/2025-09-01_3af3607d28c8b.gif","Fidget com estrela de 10 pontas, em versão simples."],
+["brinquedos","2705903","Fidget Hélice Tripla Impossível","https://makerworld.bblmw.com/makerworld/model/USa7a2bc4322294d/design/8374f8262398676b.png","Escultura cinética de hélice tripla, impressa sem suportes."],
+["brinquedos","2415789","Fidget Cone Menor do Mundo","https://makerworld.bblmw.com/makerworld/model/US9600547ddcf7b2/design/92d51fe0d6b4d31e.png","Cone espiral miniatura, com 0,3 g de filamento e cerca de 12 minutos de impressão."],
+["brinquedos","2423745","Chaveiro Fidget Mecânico de 1 Tecla","https://makerworld.bblmw.com/makerworld/model/USc19f5bf1b2c777/design/d3a3dff5fc6df6f1.png","Chaveiro fidget minimalista com keycap impresso. Precisa de um switch MX para funcionar."],
+["brinquedos","1597402","Fidget Espiga de Milho Flexível Mini","https://makerworld.bblmw.com/makerworld/model/USfcfd361fb44129/design/2025-07-11_9a1d603929586.gif","Espiga de milho flexível, em que cada grão se move de forma independente."],
+["brinquedos","3076607","Cubo Fidget de TPU","https://makerworld.bblmw.com/makerworld/model/US8765750b692a93/design/eabe1602376bee41.png","Cubo macio de TPU, para apertar e relaxar."],
+["brinquedos","1615537","Estrela Flexível Mini","https://makerworld.bblmw.com/makerworld/model/US58e8e7fedc0451/design/2025-07-17_3ff08172479178.gif","Versão menor da estrela flexível, com impressão mais rápida e mais durável."],
+["brinquedos","2207601","Dragão Articulado Flexível","https://makerworld.bblmw.com/makerworld/model/US790acbbbf459a2/design/2026-01-10_0f089b46ba93f.jpg","Dragão articulado de impressão limpa, sem suportes, com movimento suave."],
+["brinquedos","2691674","Clicker Estrela Puffy","https://makerworld.bblmw.com/makerworld/model/USdc3b4c55173465/design/86c7fb6afed147ad.png","Clicker em forma de estrela, com conector ajustado para um encaixe melhor."],
+["brinquedos","1926954","Máquina de Cápsulas Pastel","https://makerworld.bblmw.com/makerworld/model/US9e64ad4d23e875/design/2025-10-26_39487a7ddc4848.png","Máquina de cápsulas em estilo gacha, para criar um cantinho de brinquedos para crianças."],
+["brinquedos","1812206","Flexigrid de Terreno Gramado","https://makerworld.bblmw.com/makerworld/model/US24e9287c6ff97/design/2025-09-20_dca0d82f8ee6e.gif","Fidget em estilo voxel, com blocos conectados em grade flexível que deslizam."],
+["brinquedos","2735519","Dragão Articulado","https://makerworld.bblmw.com/makerworld/model/USe00bdfd754c8ba/design/080a25d3bc2dc455.jpg","Dragão articulado com juntas flexíveis para movimento natural pelo corpo todo."],
+["brinquedos","2533931","Letras Decorativas Bubble para Parede","https://makerworld.bblmw.com/makerworld/model/USe5671b33f42d66/design/2af9963c1893769e.jpg","Letras decorativas em estilo boutique para quarto infantil, sem o preço das peças frágeis."],
+["brinquedos","2111820","Serpente Infinita Articulada","https://makerworld.bblmw.com/makerworld/model/US2172bee356838f/design/2025-12-12_90f4344368b7.png","Dragão articulado extra longo, com movimento fluido e grande impacto visual."],
+["brinquedos","2375184","Fidget Cone Mini","https://makerworld.bblmw.com/makerworld/model/USe3537de52316d7/design/3df2c9c21d014528.png","Fidget cone em miniatura."],
+["brinquedos","2467409","Planador Falcão Veloz","https://makerworld.bblmw.com/makerworld/model/US51021e7a2c3785/design/295bf3b6816c71b3.png","Planador de 3 g impresso em uma peça, com cerca de 18 minutos de impressão."],
+["brinquedos","969952","Ovo de Brinquedo com Casca","https://makerworld.bblmw.com/makerworld/model/USeaaaaa6d543a8b/design/2025-01-09_147b0a77bbf1.jpg","Ovo de brinquedo que se abre como um ovo de verdade, com clara e gema separadas."],
+["brinquedos","1031049","Coleção de Anéis Fidget Spinner","https://makerworld.bblmw.com/makerworld/model/US97ffbf58845ee1/design/2025-01-23_aa1721785fcf.jpg","Conjunto de 6 anéis que giram para aliviar o estresse."],
+["brinquedos","2397308","Zephyra – Serpente Articulada","https://makerworld.bblmw.com/makerworld/model/USc28f8c7effb32/design/95345a0cf4e3b7a7.png","Serpente de fantasia articulada, com cabeça marcante e corpo fluido."],
+["brinquedos","1444181","Dragão Espinhoso Flexível Tiny (500 cm)","https://makerworld.bblmw.com/makerworld/model/US245e1c244420e/design/2025-05-22_9044692a5f02c.jpg","Dragão espinhoso flexível de 500 cm de comprimento, com 8,5 mm de altura."],
+["brinquedos","2215005","Tubarão Articulado Mini","https://makerworld.bblmw.com/makerworld/model/US2690ac0ee53c3d/design/2026-01-07_eba1b9d6d6f6b8.jpg","Tubarão articulado em miniatura, para brincar e colecionar."],
+["brinquedos","1548507","Alavanca de Engrenagem V2 (print in place)","https://makerworld.bblmw.com/makerworld/model/US788707c0ea8ed5/design/2025-06-25_7279e0a17606f.gif","Fidget de alavanca de engrenagem, versão 2, impresso já montado, com ajustes de problemas da versão 1."],
+["brinquedos","2461842","Axolote Flexível Articulado","https://makerworld.bblmw.com/makerworld/model/USc2b373c0019099/design/11d5266f70978548.jpg","Axolote articulado de impressão rápida e fácil, para a mesa."],
+["brinquedos","1218732","Patinho Mini para Esconder","https://makerworld.bblmw.com/makerworld/model/US88f83a1897e5f6/design/2025-03-16_ce9adae66a64c.jpg","Patinho pequeno para esconder pela casa, bom para brincadeiras com crianças."],
+["brinquedos","2506482","Fidget Pistola Mini","https://makerworld.bblmw.com/makerworld/model/US95a7be472498bc/design/4790dbb396edaaff.jpg","Fidget em forma de pistola miniatura."],
+["brinquedos","1238094","Keycap Fidget Clicker Completo","https://makerworld.bblmw.com/makerworld/model/US687aa0f1512d9/design/2025-03-22_7447cab23fc128.png","Keycap fidget impresso sem outras peças, com mecanismo de mola para clicar."],
+["brinquedos","1590791","Jogo de Equilíbrio de Dinossauros","https://makerworld.bblmw.com/makerworld/model/US3bec61a1fc116a/design/2025-07-09_f6ebe58634362.jpeg","Jogo de equilíbrio: empilhar pelo menos 10 dinossauros sem deixar nenhum cair."],
+["brinquedos","715642","Mini Cone Fidget Impossível V2","https://makerworld.bblmw.com/makerworld/model/US9fb5b11a338b4d/design/2025-10-08_b8af2e1782a1b.jpg","Cone fidget impossível em miniatura, série V2."],
+["brinquedos","2629018","Tecido Fidget de Malha Flexível","https://makerworld.bblmw.com/makerworld/model/US46689f00d95cea/design/2bf4375af434201f.png","Tecido flexível impresso já montado, inspirado na estrutura de cota de malha."],
+["brinquedos","2607633","Clicker Macaron","https://makerworld.bblmw.com/makerworld/model/US16bd967c79482f/design/0a208000572dcb2c.png","Clicker em formato de macaron pastel, com efeito de clique."],
+["brinquedos","2777177","Clicker Fidget Modular Articulado","https://makerworld.bblmw.com/makerworld/model/US58a45f97e6928d/design/1edd4ceedd53d23e.gif","Clicker modular articulado, compacto e estiloso, para uso diário."],
+["brinquedos","2910956","HelixCore – Bola Giratória","https://makerworld.bblmw.com/makerworld/model/1194156804/USe79521fdb178ca/hz59lr3byb/design/ed2667ec6ff10d14.jpg","Bola de pressionar que gira em espiral ao ser apertada."],
+["brinquedos","2513119","Fidget Clicker com 15 Combinações","https://makerworld.bblmw.com/makerworld/model/US9082f9978e42c/design/ae69f6393d2d94e2.png","Fidget clicker com 15 combinações de cliques diferentes."],
+["brinquedos","1130569","Fidget Espiral Pequeno (remix)","https://makerworld.bblmw.com/makerworld/model/US29304b418896d0/design/2025-02-20_4fab9d161f7af.webp","Remix de fidget espiral pequeno, com tolerâncias ajustadas para impressoras com extrusão irregular."],
+["brinquedos","1084160","Cubo Infinito (print in place)","https://makerworld.bblmw.com/makerworld/model/US42d6578eed6848/design/2025-02-07_2c9b9e6b865dd.jpeg","Cubo infinito impresso já montado, muito divertido de manusear."],
+["brinquedos","1035994","Lança-dardos de Dedo (5 a 15 tiros)","https://makerworld.bblmw.com/makerworld/model/USf6002fdb904f8/design/2025-01-25_3d78f672d2a65.jpg","Lançador de dedo de 5 a 15 tiros, para brincar com os amigos."],
+["brinquedos","2029248","Esfera Sensorial Espinhosa","https://makerworld.bblmw.com/makerworld/model/US4df97125a75f9b/design/2025-11-22_3e623d50fd5b18.jpg","Esfera sensorial com espinhos para apertar, impressa em três partes que se parafusam."],
+["brinquedos","2908737","Clicker Manteiga Viral","https://makerworld.bblmw.com/makerworld/model/USec526749d0ebc9/design/7a02cd5f2f467596.png","Clicker em forma de barra de manteiga, pequeno para levar no bolso."],
+["brinquedos","2670421","Tartaruga Mini para Esconder","https://makerworld.bblmw.com/makerworld/model/USf25de3b36d310b/design/a5ff8ed4bcd0f17c.jpg","Tartaruga pequena para esconder pela casa, em dois perfis: mini e micro."],
+["brinquedos","2797643","Gato Flexível Articulado","https://makerworld.bblmw.com/makerworld/model/US87ee968d70c396/design/854ab97a1aaa6e15.jpg","Gato flexível articulado, para brincar e relaxar."],
+["brinquedos","1772809","Mão Mecânica V2 (4 dedos)","https://makerworld.bblmw.com/makerworld/model/USb1e95a9889e970/design/2025-09-07_a261b97b3ce88.jpg","Mão mecânica articulada com 4 dedos."],
+["brinquedos","1922201","iPhone de Brinquedo (sem AMS)","https://makerworld.bblmw.com/makerworld/model/USe20805debae8c4/design/2025-10-25_fa7b048c9fc738.jpg","Versão de brinquedo do iPhone 17 Pro Max, sem AMS: pressione as peças pretas e a parte colorida se encaixa."],
+["brinquedos","1476653","Água-viva Articulada com 16 Tentáculos","https://makerworld.bblmw.com/makerworld/model/USca62faa3ae0b44/design/2025-06-06_3cdc0eb9134768.jpg","Fidget de água-viva articulada com 16 tentáculos flexíveis."],
+["brinquedos","2247117","Pião Ilusão Mágica","https://makerworld.bblmw.com/makerworld/model/USb7b116c066a3e7/design/2026-01-15_976a47fa93e7c.png","Pião com efeito visual ao girar, com geometria para girar por mais tempo."],
+["brinquedos","1801223","Fidget Estrela de Peça Única","https://makerworld.bblmw.com/makerworld/model/US3e0f26f8eaf5a6/design/2025-09-16_26e043d8afbb7.jpg","Fidget estrela em peça única, com toque agradável para aliviar o estresse."],
+["brinquedos","737254","Cascade Connect (Conecta 4 autoorganizável)","https://makerworld.bblmw.com/makerworld/model/US5725b46ea65cf/design/2024-10-27_12df08f9e0121.gif","Versão do Conecta 4 em que as peças descem em espiral e se organizam sozinhas."],
+["brinquedos","1414633","Anel Fidget Giratório","https://makerworld.bblmw.com/makerworld/model/USb841962ab00d79/design/2025-05-13_ec948ff17a108.jpeg","Anel de alívio do estresse que gira. Teste o tamanho antes, porque pode não servir em todos."],
+["brinquedos","2169245","Pirâmide Torcida V3","https://makerworld.bblmw.com/makerworld/model/US65b34bade36475/design/2025-12-28_28685689395018.jpg","Versão torcida da pirâmide clássica, compatível com o restante da série."],
+["brinquedos","1080615","Coração Fidget","https://makerworld.bblmw.com/makerworld/model/US3efc15f4786f70/design/2025-02-06_3de634a626a8d.jpeg","Coração fidget de impressão fácil, sem suportes. Bom presente para o Dia dos Namorados."],
+["brinquedos","2031347","Mini Dragão Decorativo","https://makerworld.bblmw.com/makerworld/model/US34ae5771ccf604/design/2025-11-23_2d5e239209b9c.jpg","Dragão decorativo para a casa e presente para família e amigos."],
+["brinquedos","2563578","Mão Mecânica V3","https://makerworld.bblmw.com/makerworld/model/US65027bc7831300/design/1abb074f8defc573.jpg","Mão mecânica articulada, versão 3."],
+["brinquedos","1112710","Clicker de 5 Dedos Original","https://makerworld.bblmw.com/makerworld/model/USf8309e2eb550d2/design/2025-02-15_360e6df6d06ea.jpg","Clicker de mão inteira, para manter as mãos ocupadas durante reuniões ou aulas."],
+["brinquedos","1925739","Cobrinha Fofa (sem AMS)","https://makerworld.bblmw.com/makerworld/model/US361deadef200/design/2025-11-13_32e322732f9b5.jpg","Cobrinha articulada, em três tamanhos: mini, normal e extra longa."]
+];
+NEW_ITEMS.forEach(([top, id, name, img, desc]) => PRODUCTS.push({ rank: 0, id, name, cat: top, top, sub: "", img, desc }));
+const ALL_SUBS = [...new Set(Object.values(SUBS).flat())];
+
+// Textos de criatividade e propósito por camada
+const CAT_TEXT = {
+  "Escola": "Propósito: apoiar a rotina escolar com organização e aprendizagem. Criatividade: peças personalizáveis com nome, cores e formatos que tornam o material único para cada aluno.",
+  "Home": "Propósito: decorar e organizar a casa. Criatividade: peças decorativas e utilitárias com acabamento de ateliê, pensadas para cada ambiente.",
+  "Escritório": "Propósito: organizar a mesa de trabalho com praticidade. Criatividade: organizadores com personalidade que deixam o ambiente mais agradável.",
+  "Páscoa": "Propósito: presentear e decorar na data. Criatividade: peças temáticas com coelhos, ovos e detalhes que encantam crianças e adultos.",
+  "Brinquedos": "Propósito: brincar, aprender e se divertir. Criatividade: brinquedos que estimulam imaginação, movimento e habilidades.",
+  "Dias das mães": "Propósito: presentear com carinho. Criatividade: peças personalizadas com nome, frases e detalhes especiais para celebrar a data."
+};
+const SUB_TEXT = {
+  "Estojos": "Proteção e organização do material. Modelos com nome e formatos divertidos deixam a mochila mais criativa.",
+  "Porta-canetas": "Mantém canetas e lápis sempre à mão. Pode ganhar formas de bichinhos, flores ou homenagens ao professor.",
+  "Organizadores de mesa": "Deixa a mesa de estudo arrumada e ajuda na concentração.",
+  "Armários": "Gavetas e pequenos armários para organizar o espaço de estudo.",
+  "Quebra-cabeças": "Desenvolve raciocínio lógico, coordenação motora e paciência com peças encaixáveis.",
+  "Contagem e números": "Apoia o aprendizado de matemática com contagem, números e frações de forma concreta.",
+  "Formas e empilhar": "Trabalha formas, equilíbrio e noções de tamanho com brincadeiras de empilhar.",
+  "Letras e alfabeto": "Ajuda na alfabetização, no reconhecimento de letras e na formação de palavras.",
+  "Nomes para lápis": "Identificação personalizada do material, com o nome da criança ou da turma.",
+  "Chaveiros": "Peças com nome ou símbolos para identificar chaves e objetos pessoais.",
+  "Acessórios de mochila": "Identificação e personalização da mochila de forma prática.",
+  "Clipes e tampas": "Protetores e acessórios que evitam perder ou danificar o material.",
+  "Réguas": "Ferramentas de medida e traçado com modelos personalizados.",
+  "Leitura": "Apoia a leitura com marcadores, guias e suportes para acompanhar as linhas.",
+  "Pré-escrita": "Prepara a mão para a escrita com traçados e estêncis.",
+  "Kits e cadernos": "Conjuntos completos para o início do ano letivo.",
+  "Colorir": "Estímulo à criatividade com modelos para pintar e montar.",
+  "Massinha": "Brincadeiras com massinha e carimbos que desenvolvem a coordenação.",
+  "Faz de conta": "Brincadeiras que estimulam a imaginação e o convívio.",
+  "Outros": "Outras peças de apoio à escola e ao brincar."
+};
+
+// Subcategorias das demais categorias (por palavras-chave do nome; o restante vai para "Outros")
+const CAT_SUBS = {
+  home: ["Decoração de parede", "Organizadores", "Vasos e suportes", "Iluminação", "Outros"],
+  escritorio: ["Organizadores de mesa", "Porta-canetas", "Gavetas e estojos", "Suportes", "Outros"],
+  pascoa: ["Coelhos", "Ovos", "Cestas e caixas", "Outros"],
+  brinquedos: ["Quebra-cabeças", "Figuras e colecionáveis", "Veículos", "Jogos", "Outros"],
+  diasmaes: ["Presentes personalizados", "Porta-retratos e caixas", "Flores", "Outros"]
+};
+const CAT_RULES = {
+  home: [["Decoração de parede", /parede|letra|quadro|placa|decorativ|bubble|painel/], ["Iluminação", /luminária|luminaria|lumin|lâmpada|lampada|abajur|led/], ["Vasos e suportes", /vaso|suporte|cabide|prateleira/], ["Organizadores", /organiz|cesto|caixa|gaveta/]],
+  escritorio: [["Porta-canetas", /canet|lápis|lapis/], ["Gavetas e estojos", /gaveteiro|gaveta|estojo/], ["Suportes", /suporte|cabide|base|stand/], ["Organizadores de mesa", /organiz|mesa|porta/]],
+  pascoa: [["Coelhos", /coelho|coelh/], ["Ovos", /ovo/], ["Cestas e caixas", /cesta|caixa|bandeja|tigela/]],
+  brinquedos: [["Quebra-cabeças", /quebra|puzzle|encaix/], ["Veículos", /carro|veículo|veiculo|trem|avião|aviao|barco|moto/], ["Figuras e colecionáveis", /figura|boneco|colecion|funko|miniatura|dino|pet/], ["Jogos", /jogo|tabuleiro|dado|cartas/]],
+  diasmaes: [["Porta-retratos e caixas", /retrato|foto|caixa|porta/], ["Flores", /flor|rosa|buquê|buque/], ["Presentes personalizados", /nome|personaliz|frase|mãe|mae/]]
+};
+function subOfCat(p) {
+  const rules = CAT_RULES[p.top];
+  if (!rules) return "Outros";
+  const n = p.name.toLowerCase();
+  for (const [s, re] of rules) if (re.test(n)) return s;
+  return "Outros";
+}
+function assignSubs() {
+  PRODUCTS.forEach(p => { if (p.top !== "escola") p.sub = subOfCat(p); });
+}
+
+let current = "escola";
+let currentSub = "all";
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+  const all = [{ id: "all", name: "Todos" }, ...CATEGORIES];
+  all.forEach(c => {
+    const count = c.id === "all" ? PRODUCTS.length : PRODUCTS.filter(p => p.top === c.id).length;
+    const b = document.createElement("button");
+    b.className = c.id === current ? "active" : "";
+    b.innerHTML = c.name + '<span class="count">' + count + '</span>';
+    b.addEventListener("click", () => { current = c.id; currentSub = "all"; render(); });
+    nav.appendChild(b);
+  });
+}
+
+function openModal(p) {
+  document.getElementById("mImg").src = p.img;
+  document.getElementById("mImg").alt = p.name;
+  document.getElementById("mName").textContent = p.name;
+  document.getElementById("mDesc").textContent = p.desc || "Descrição não disponível.";
+  document.getElementById("overlay").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("overlay").classList.remove("open");
+}
+
+function card(p) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const img = document.createElement("img");
+  img.src = p.img; img.alt = p.name; img.loading = "lazy";
+  const h = document.createElement("h3"); h.textContent = p.name;
+  el.append(img, h);
+  el.addEventListener("click", () => openModal(p));
+  return el;
+}
+
+function renderSubnav() {
+  const old = document.getElementById("subnav");
+  if (old) old.remove();
+  const list = current === "escola" ? ALL_SUBS : (CAT_SUBS[current] || []);
+  if (!list.length) return;
+  const sub = document.createElement("nav");
+  sub.id = "subnav";
+  sub.className = "subnav";
+  const base = PRODUCTS.filter(p => p.top === current);
+  const opts = [{ name: "Todas", count: base.length, id: "all" }].concat(list.map(s => ({ name: s, id: s, count: base.filter(p => p.sub === s).length })).filter(o => o.count > 0));
+  opts.forEach(o => {
+    const b = document.createElement("button");
+    b.className = o.id === currentSub ? "active" : "";
+    b.innerHTML = o.name + '<span class="count">' + o.count + '</span>';
+    b.addEventListener("click", () => { currentSub = o.id; render(); });
+    sub.appendChild(b);
+  });
+  document.getElementById("nav").insertAdjacentElement("afterend", sub);
+}
+
+function render() {
+  assignSubs();
+  renderNav();
+  renderSubnav();
+  const main = document.getElementById("main");
+  main.innerHTML = "";
+  const curCat = CATEGORIES.find(c => c.id === current);
+  if (curCat && CAT_TEXT[curCat.name]) {
+    const box = document.createElement("div");
+    box.className = "intro";
+    box.innerHTML = "<h2>" + curCat.name + "</h2><p>" + CAT_TEXT[curCat.name] + "</p>";
+    if (currentSub !== "all" && SUB_TEXT[currentSub]) {
+      box.innerHTML += "<p><strong>" + currentSub + ":</strong> " + SUB_TEXT[currentSub] + "</p>";
+    }
+    main.appendChild(box);
+  }
+  const cats = current === "all" ? CATEGORIES : CATEGORIES.filter(c => c.id === current);
+  cats.forEach(c => {
+    const items = PRODUCTS.filter(p => p.top === c.id && (currentSub === "all" || p.sub === currentSub));
+    if (!items.length) return;
+    const sec = document.createElement("section");
+    const h = document.createElement("h2"); h.textContent = c.name + " (" + items.length + ")";
+    const grid = document.createElement("div"); grid.className = "grid";
+    items.forEach(p => grid.appendChild(card(p)));
+    sec.append(h, grid);
+    main.appendChild(sec);
+  });
+}
+
+document.getElementById("closeBtn").addEventListener("click", closeModal);
+document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+render();
+
+// Carrega todos os itens das demais categorias (arquivo catalogo-dados.json, na mesma pasta)
+fetch("catalogo-dados.json")
+  .then(r => r.json())
+  .then(list => {
+    list.forEach(x => {
+      if (!CATEGORIES.some(c => c.id === x.top)) CATEGORIES.push({ id: x.top, name: x.topName });
+      if (!PRODUCTS.some(p => p.top === x.top && p.id === x.id)) {
+        PRODUCTS.push({ rank: 0, id: x.id, name: x.name, cat: x.top, top: x.top, sub: "", img: x.img, desc: x.desc });
+      }
+    });
+    render();
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
