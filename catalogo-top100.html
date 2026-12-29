@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo Top 100 – Escolar 3D</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f6f7fb; color: #1d2330; }
+header { background: #1d2330; color: #fff; padding: 24px 32px; }
+header h1 { margin: 0 0 4px; font-size: 24px; }
+header p { margin: 0; opacity: .75; font-size: 14px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 32px; background: #fff; border-bottom: 1px solid #e3e6ee; position: sticky; top: 0; z-index: 2; }
+nav button { border: 1px solid #cfd5e2; background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; color: #1d2330; }
+nav button.active { background: #1d2330; color: #fff; border-color: #1d2330; }
+nav button .count { opacity: .6; margin-left: 6px; }
+main { padding: 24px 32px 48px; }
+section h2 { font-size: 20px; margin: 8px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.card { background: #fff; border: 1px solid #e3e6ee; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.card img { width: 100%; height: 170px; object-fit: cover; background: #eceff5; }
+.body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card h3 { margin: 0; font-size: 15px; line-height: 1.3; }
+.designer { font-size: 12px; color: #6b7385; }
+.rank { font-size: 12px; color: #2f6fdb; font-weight: 600; }
+.price-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.price-row label { font-size: 13px; color: #6b7385; }
+.price-row input { width: 110px; padding: 7px 9px; border: 1px solid #cfd5e2; border-radius: 8px; font-size: 14px; }
+.link { font-size: 13px; color: #2f6fdb; text-decoration: none; margin-top: 4px; }
+.link:hover { text-decoration: underline; }
+footer { padding: 16px 32px; font-size: 12px; color: #6b7385; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Catálogo Top 100 – Escolar 3D</h1>
+  <p>Os 100 primeiros resultados da busca "escolar" no MakerWorld, na ordem de relevância do site, agrupados por categoria.</p>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer>Os 100 primeiros resultados da busca "escolar" no MakerWorld, na ordem de relevância do site.</footer>
+
+<script>
+const CATEGORIES = [
+  { id: "org", name: "Organização e estojos" },
+  { id: "mont", name: "Montessori e pedagógicos" },
+  { id: "ident", name: "Identificação e acessórios" },
+  { id: "papel", name: "Papelaria, réguas e leitura" },
+  { id: "outros", name: "Brincadeira e colorir" }
+];
+
+// [rank, id, nome, designer, categoria, imagem]
+const RAW = [
+[1,"3899969","Kit Escolar Personalizado Volta às Aulas 21 Peças","ViraForma3d","papel","https://makerworld.bblmw.com/makerworld/model/2382869613/US22a213c155ce90G/215lsmv4cv/design/f0a426748f2eb90b.webp"],
+[2,"2918271","Auxílio para Leitura","Frau_P","papel","https://makerworld.bblmw.com/makerworld/model/US52aaf9455ce4a8/design/848becdfb486e18e.jpg"],
+[3,"3285251","Gerador de Acessórios com 30 Nomes para Lápis","Stampa 3D AV Studio","ident","https://makerworld.bblmw.com/makerworld/model/101685024/US92df2e3ede07cd/oawgdfcd58/design/23d2864dd7b5e4cc.png"],
+[4,"3198740","Guia de Leitura Régua Personalizável Arco-Íris","MeryHoop","papel","https://makerworld.bblmw.com/makerworld/model/US10a0e18c2a8f28/design/7feb10b801bd77ed.png"],
+[5,"2478456","Marcador Nome Lápis 3D Personalizado Princesas","dedcases","ident","https://makerworld.bblmw.com/makerworld/model/USa24facc1fef7a6/design/ced3fa270ba0c0c4.png"],
+[6,"3090425","Alimente o Dino","twae93","mont","https://makerworld.bblmw.com/makerworld/model/USed220ba8fa2d82/design/b3524ace65fe4f93.png"],
+[7,"2571226","Emoções – Rostos para Amarrar","Juf Lies","mont","https://makerworld.bblmw.com/makerworld/model/US96b75f068c5052/design/dbdf0e6813171e84.png"],
+[8,"2885796","Elefante Quebra-cabeça 3D Montessori","dilodovicolab","mont","https://makerworld.bblmw.com/makerworld/model/US57f59c9354c1b3/design/5c9d22b79ee46743.png"],
+[9,"2830368","Mori Sorter – Brinquedo Montessori","ExoPrint Lab","mont","https://makerworld.bblmw.com/makerworld/model/USd572d2034bdb60/design/c905cd07845a7093.png"],
+[10,"983251","Bebê Cobra, Mini Cobra – Item Escolar","user_4107913852","outros","https://makerworld.bblmw.com/makerworld/model/USbb70d68b571381/design/2025-01-12_3a18931f12ed8.jpg"],
+[11,"1724945","Estojo de Lápis Duffy","—","org","https://makerworld.bblmw.com/makerworld/model/4154887044/US28fad3221d4f8a/wjfjb0i0ie/design/dcc3cb2fb9590bf9.png"],
+[12,"3324466","Régua Personalizada com Estênceis de Formas","Tunamy","papel","https://makerworld.bblmw.com/makerworld/model/US2112886ffee076/design/49924d8b35e21ec0.jpg"],
+[13,"1600837","Porta-lápis sem AMS com Nome","Gribor","org","https://makerworld.bblmw.com/makerworld/model/US9c4027810a796c/design/2025-07-13_a9c537ad32998.png"],
+[14,"3165396","Estojo de Lápis com Tampa Rosqueada","Michikun","org","https://makerworld.bblmw.com/makerworld/model/USb0a622e469dfe2/design/2054280a63647a3b.png"],
+[15,"2364558","Frações para Aprendizagem Montessori","3D COPAS","mont","https://makerworld.bblmw.com/makerworld/model/US9321c03d0bf320/design/754fbe154d8b1409.jpeg"],
+[16,"3486231","Protetor de Lápis Gato Aconchegante","Gilbert Does 3D","ident","https://makerworld.bblmw.com/makerworld/model/USa15a7550a64e0b/design/144d640e3b723aa9.jpg"],
+[17,"2203391","Bastões Numéricos Montessori (5 cores)","phieb","mont","https://makerworld.bblmw.com/makerworld/model/USb81fc9d10aadcc/design/2026-01-05_a08179eee91ee8.jpg"],
+[18,"2587930","Conjunto de Brincadeira Sensorial","Silvia","mont","https://makerworld.bblmw.com/makerworld/model/USdc149ef2e793b/design/caf277bf8047b83e.jpg"],
+[19,"1973112","Brinquedo Montessori de Contagem e Empilhamento","carnivalcamps","mont","https://makerworld.bblmw.com/makerworld/model/US80fe40e06dfaa1/design/2025-11-08_9ef4b5892a8808.png"],
+[20,"1591828","Brinquedo de Quebra-Cabeça Alfabeto","Daniel Nowill","mont","https://makerworld.bblmw.com/makerworld/model/USd2c7b2b1b0e18b/design/2025-07-10_97cb7fb577e04.jpg"],
+[21,"3866227","Estojo Escolar Personalizável (sem AMS)","ModelaDoido","org","https://makerworld.bblmw.com/makerworld/model/338558611/US98d86e0c6c47b7G/f4y2v6ehar/design/d147d282e29ebd4f.jpg"],
+[22,"2924469","Amigo Espinhoso de Girar e Clicar","rivergulan","outros","https://makerworld.bblmw.com/makerworld/model/USc9d1d38b67d088/design/ef849775ca92e2b9.png"],
+[23,"2724278","Armário Escolar Mini – Organizador de Mesa","DUDKA","org","https://makerworld.bblmw.com/makerworld/model/US3489b527580f7b/design/4cf6a06fdf739131.jpg"],
+[24,"2713869","Linhas, Curvas e Círculos de Peças Soltas","mj_ece","mont","https://makerworld.bblmw.com/makerworld/model/US6cb28ae5319067/design/a5d98a527e826507.jpeg"],
+[25,"2755404","Estêncil de Escrita Manual do Alfabeto","(un)productive printer","papel","https://makerworld.bblmw.com/makerworld/model/626960015/USe1397a0ee2acb2/qix9ry9n74/design/161dc512de0249c2.jpg"],
+[26,"3268156","Botijão de Gás GLP P13 (3 modelos)","MKL_Designer","outros","https://makerworld.bblmw.com/makerworld/model/US4f6fb46a659f61/design/80acca844dc9cabc.png"],
+[27,"3555837","Katana de Lápis – Fidget Telescópico","FloW!","outros","https://makerworld.bblmw.com/makerworld/model/USa91ca9d857d24d/design/b52893fd4a06e817.png"],
+[28,"3874510","Estojos Escolares Volta às Aulas Personalizável","Koris3d","org","https://makerworld.bblmw.com/makerworld/model/3251004621/US7d5052472102a1G/el59jfb46c/design/48130c0776d65cb9.jpg"],
+[29,"2838598","Porta-canetas Melhor Professor do Mundo","LayerWork3d","org","https://makerworld.bblmw.com/makerworld/model/US1e2d3bc45702a5/design/fdd2af8977b1db6f.png"],
+[30,"1047745","Caixa de Atividades de Maçã Montessori (2 a 6 anos)","alesurli","mont","https://makerworld.bblmw.com/makerworld/model/US4b1e9c08609146/design/100d28d1789889ec.png"],
+[31,"2312980","Quebra-cabeça de Letras Montessori","3DPTK.com","mont","https://makerworld.bblmw.com/makerworld/model/USfff938ec518541/design/b674e5e3e913c0cd.jpg"],
+[32,"1934952","Quebra-cabeça de Animais para Aprendizado","viajante3d","mont","https://makerworld.bblmw.com/makerworld/model/US6adf56b17966ab/design/2025-10-28_b5d9deab189418.jpg"],
+[33,"1848681","Porta-lápis Personalizado Nome + Professora","Castro Faria","org","https://makerworld.bblmw.com/makerworld/model/US649461e944b39f/design/2025-10-02_79e0bd05ff9b5.jpeg"],
+[34,"1626663","Treinador de Amarração de Cadarço","MunnMade Designs","mont","https://makerworld.bblmw.com/makerworld/model/USc45811930cb517/design/2025-07-21_64edd4ec89379.png"],
+[35,"2330877","Organizador de Mesa com Laço","TheHexArtist","org","https://makerworld.bblmw.com/makerworld/model/US576afede08168f/design/31dbdfb3d270e3c0.jpeg"],
+[36,"3055482","T-Rex Quebra-cabeça 3D Montessori","dilodovicolab","mont","https://makerworld.bblmw.com/makerworld/model/USe2e3e38b8f7a81/design/ee487f4c20d83b65.png"],
+[37,"2970814","Chaveiro Personalizado com Nome e Coração","Jades Print House","ident","https://makerworld.bblmw.com/makerworld/model/US70fb148d94c5c/design/e11819d088f1f74b.png"],
+[38,"3279676","Caixa Escolar e de Tutorias + Suporte para Anotações","APOLOGEEK3D","papel","https://makerworld.bblmw.com/makerworld/model/US40154cd272cc9d/design/d294254c0118e820.png"],
+[39,"1997614","Gaveteiro Organizador de Mesa (pequenos animais)","Q_Craft","org","https://makerworld.bblmw.com/makerworld/model/USee27a064cf3a7a/design/2025-12-18_9c71a5682e69f.png"],
+[40,"1784768","Brinquedo de Aprendizagem de Formas – Caixa Mágica","Bax04","mont","https://makerworld.bblmw.com/makerworld/model/USfa1ef6b706c215/design/2025-09-12_5d4e9d62d4c2e8.jpg"],
+[41,"1640838","Caracol Empilhadinho Arco-Íris (bebês)","A*i*m*e*e*","mont","https://makerworld.bblmw.com/makerworld/model/US2cdfdf0b3b9219/design/2025-07-28_0ce3fa5ddd0b8.png"],
+[42,"3038267","Estojo de Lápis Maior com Bandeja Removível","Imagn","org","https://makerworld.bblmw.com/makerworld/model/US779c9265e38106/design/b96ac2229be98aa2.png"],
+[43,"3548747","Quebra-cabeça do Rosto do Homem-Aranha","Fun Studio Design","outros","https://makerworld.bblmw.com/makerworld/model/US143f440696ee81/design/94eecd11a3aed9f8.jpg"],
+[44,"3299653","Pequeno Mercadinho – Cesta de Compras","Mike.stl","outros","https://makerworld.bblmw.com/makerworld/model/US2c8a13157f1051/design/9e02d90943a8a93e.png"],
+[45,"627197","Brincando com os Números","APOLOGEEK3D","mont","https://makerworld.bblmw.com/makerworld/model/US6378805e6c218b/design/2024-09-07_f8e71414f2d2a.webp"],
+[46,"3584948","Café da Manhã de Natal – Conjunto de Comida de Brincar","Tinkerline Studio","outros","https://makerworld.bblmw.com/makerworld/model/US95a52bcdbaf816/design/358cb3492ac679c8.png"],
+[47,"1235028","Carimbos de Emoções para Massinha","A*i*m*e*e*","outros","https://makerworld.bblmw.com/makerworld/model/USfa7971be835f48/design/2025-07-23_40015d8022b8e.png"],
+[48,"2795327","Kawaii Garotas Kpop para Colorir","Craft Club","outros","https://makerworld.bblmw.com/makerworld/model/USa7e41bde5140be/design/a0a9d9f1ca0a88f7.jpeg"],
+[49,"606806","Kit Escolar Dobrável","emanuelebargione","papel","https://makerworld.bblmw.com/makerworld/model/US600f3774ee7df9/design/2024-09-15_d38a83c042bd9.jpg"],
+[50,"3282467","Porta-canetas com Nome Personalizado","GreedyDog","org","https://makerworld.bblmw.com/makerworld/model/US1e9f877de51b41/design/0b4fcf07334d2043.jpg"],
+[51,"2949393","Organizador de Bolsa de Luxo","3D4pets","org","https://makerworld.bblmw.com/makerworld/model/US5eb36fcb778233/design/0e6ecf74e7794d92.png"],
+[52,"1276564","Encantador Conjunto para Colorir de Unicórnios","A*i*m*e*e*","outros","https://makerworld.bblmw.com/makerworld/model/USa2090134af1044/design/2025-04-04_69d9651b46bff.png"],
+[53,"2229493","Torre de Girar e Empilhar","4S3D","mont","https://makerworld.bblmw.com/makerworld/model/US129bb1da29a88b/design/2026-01-10_13eb6dad35b45.png"],
+[54,"3390852","Chaveiro Professor(a) Personalizável","Origem 3D","ident","https://makerworld.bblmw.com/makerworld/model/US862c4e2c8cc2c7/design/caf6d5c649690468.png"],
+[55,"3381601","Porta-canetas com Nome e Coração","GreedyDog","org","https://makerworld.bblmw.com/makerworld/model/1451799342/US4918ae3f59e277/32ba9afkc3/design/fc0d94e6ef445c08.jpg"],
+[56,"1706891","Torre Deslizante/de Empilhar de Formas","Juf Lie","mont","https://makerworld.bblmw.com/makerworld/model/US8999798e27a168/design/2025-08-17_7d5f716ce3b9.jpg"],
+[57,"3254773","Coleção de Clipes de Papel Fofos (8 designs)","MeltMotive","ident","https://makerworld.bblmw.com/makerworld/model/USdbd74a332d6e4/design/b9c62553750d27be.png"],
+[58,"2952654","Organizador de Mesa Coquette com Laço","DeskForm Studio","org","https://makerworld.bblmw.com/makerworld/model/USb9b9f49af4b1ff/design/35c7ee8360f7973d.jpeg"],
+[59,"1593001","Porta-retratos de Vários Tamanhos","EiMaXxx","outros","https://makerworld.bblmw.com/makerworld/model/USd9f8ed01a1fe39/design/2025-12-18_1e767ccfef0788.jpeg"],
+[60,"3197725","Suporte de Livros – Companheiro de Estudo","toolmak3r Studio","papel","https://makerworld.bblmw.com/makerworld/model/USec2803ca4de99e/design/cd20502b5d3a8c94.jpg"],
+[61,"2693396","Porta-canetas Coruja – Organizador para Professor","Tibesti3d","org","https://makerworld.bblmw.com/makerworld/model/US6f5ada282e2dfd/design/c2191db0c798d8fa.png"],
+[62,"2302924","Porta-canetas/Porta-lápis de Coração Inclinado","Q_Craft","org","https://makerworld.bblmw.com/makerworld/model/US53a15e181b7a04/design/e30d061c334cb467.png"],
+[63,"2925194","Organizador de Mesa Personalizável Urban Mix","Urban Mix Studio","org","https://makerworld.bblmw.com/makerworld/model/US48ce122a00ae50/design/865fd7c029df5232.png"],
+[64,"3887356","Estojo Escolar Versátil com Várias Estampas","ModelaDoido","org","https://makerworld.bblmw.com/makerworld/model/338558611/US24ad89dccbe4b3G/2ll8h1a3xt/design/343dbf62165131e4.jpg"],
+[65,"2969145","Quebra-cabeça de Cachorrinho 3D Montessori","dilodovicolab","mont","https://makerworld.bblmw.com/makerworld/model/US97370152986d42/design/721ed2ff6c16a1ac.png"],
+[66,"1780927","Estojo em Formato de Lápis","jindouyun","org","https://makerworld.bblmw.com/makerworld/model/USe092afbf36cd3b/design/2025-09-10_7df068a6454558.gif"],
+[67,"2080038","Caixa de Canetas com Tampa Articulada","practical3D","org","https://makerworld.bblmw.com/makerworld/model/US81de2414bec142/design/2025-12-05_467dadbf933af8.jpeg"],
+[68,"3326648","Porta Lápis Paramétrico com Nome","GreedyDog","org","https://makerworld.bblmw.com/makerworld/model/US3b19274dfe1902/design/e3f6dee18c4801fa.jpg"],
+[69,"1752795","Ursos Contadores Educativos com Tigelas","Tinker Link","mont","https://makerworld.bblmw.com/makerworld/model/US26b48363baa553/design/2025-08-31_ece74032be6dc8.jpg"],
+[70,"3032689","Girafa Quebra-cabeça 3D Montessori","dilodovicolab","mont","https://makerworld.bblmw.com/makerworld/model/US788e0a7afff3aa/design/57dde9ac00097297.png"],
+[71,"2693678","Organizador para Professor \"Obrigado Professor\"","LayerWork3d","org","https://makerworld.bblmw.com/makerworld/model/US6f098d019164df/design/f6155524721e01bb.png"],
+[72,"1942459","Material Didático Língua e Matemática","zalems","papel","https://makerworld.bblmw.com/makerworld/model/US8ccfd4251f9302/design/2025-10-30_e2497d1f71cdf.jpeg"],
+[73,"2828722","Porta-lápis de Flor Fofo","HomesteadingMama Designs","org","https://makerworld.bblmw.com/makerworld/model/USaac74bfb296e5b/design/6e4b7617beb407e7.png"],
+[74,"1773163","Porta-canetas em Formato de Nuvem","Q_Craft","org","https://makerworld.bblmw.com/makerworld/model/US7d43a38dbff794/design/2026-01-20_10299ed6054fb8.png"],
+[75,"2885882","Leão Quebra-cabeça 3D Montessori","dilodovicolab","mont","https://makerworld.bblmw.com/makerworld/model/US62f2751136713/design/4bfb3294cc4a9923.png"],
+[76,"2220294","Placa de Cardápio de Café Infantil","A*i*m*e*e*","outros","https://makerworld.bblmw.com/makerworld/model/USfaeeda06f8baac/design/2026-01-09_57d37545667488.png"],
+[77,"3414997","Pacote Mega de Cortadores de Massinha","entropy","outros","https://makerworld.bblmw.com/makerworld/model/US5fb58e0c01de13/design/725e8f41a0f309b8.png"],
+[78,"2883854","Coelho de Motricidade Fina (cotonetes)","Juf Lies","mont","https://makerworld.bblmw.com/makerworld/model/USdcc22cf22ca10c/design/ffaef7ebdeb3c5de.png"],
+[79,"1987344","Pingente de Mochila Escolar (estilo Sanrio)","—","ident","https://makerworld.bblmw.com/makerworld/model/DSM00000001987344/design/2025-11-12_a27d32823294b8.png"],
+[80,"1878592","Páginas para Colorir – Bob Esponja","Gisberti","outros","https://makerworld.bblmw.com/makerworld/model/US5dc235f87dcd4a/design/2025-10-11_bde04b8b807ae.jpeg"],
+[81,"2498575","Organizador de Cadernos e Livros (7 divisórias)","Medina","papel","https://makerworld.bblmw.com/makerworld/model/USff3d15fc67451e/design/77f1e049d1fd243f.jpeg"],
+[82,"3359150","Quadro de Rastreamento de Pré-Escrita Reversível","3D_Abba","papel","https://makerworld.bblmw.com/makerworld/model/USca8abbca284f35/design/7d3de2c3a6c2a48b.jpeg"],
+[83,"3108222","Armário Escolar Miniatura","fifindr","org","https://makerworld.bblmw.com/makerworld/model/US6a55bfb53c7ce5/design/2bba0b5585dbea86.jpg"],
+[84,"3023636","Rolos de Números","Juf Lie","mont","https://makerworld.bblmw.com/makerworld/model/USc1cf0010f1d72e/design/cd562ba1ddf64abf.jpg"],
+[85,"3470075","Suporte de Página de Livro","Tinker Link","papel","https://makerworld.bblmw.com/makerworld/model/US79f42b59cbe31e/design/c27c795d8ed22e26.png"],
+[86,"2325803","Gorro de Inverno para Decorar","Juf Lies","outros","https://makerworld.bblmw.com/makerworld/model/US726fac6a0ec408/design/1ad15daa55c9988d.png"],
+[87,"3456718","Jogo de Padrões Lagarta + PDF","juf Melissa","mont","https://makerworld.bblmw.com/makerworld/model/US5ec0022deae0a/design/5841acb840e04656.jpeg"],
+[88,"624972","Ajude a Abelha a Construir sua Colmeia","APOLOGEEK3D","mont","https://makerworld.bblmw.com/makerworld/model/USd40cd5535142fe/design/2024-09-05_3d1f28d56406.webp"],
+[89,"1812810","Conjunto de Matemática Montessori (0–10)","SwissPrints","mont","https://makerworld.bblmw.com/makerworld/model/US3d43dc384f654c/design/2025-09-20_260cdf234b2468.jpeg"],
+[90,"3350190","Decore o Presentinho com Blocos","Juf Lies","outros","https://makerworld.bblmw.com/makerworld/model/US6c3fc850b18c71/design/9a87dc9916bb3f6d.png"],
+[91,"3310285","Régua em Formato de Lápis (15 cm)","Chris_Raider","papel","https://makerworld.bblmw.com/makerworld/model/USa01fd90d7c9e81/design/7bbf87eb58ab6dca.jpg"],
+[92,"2861781","Auxiliar de Leitura – Criança Escolar","kreativmilli","papel","https://makerworld.bblmw.com/makerworld/model/US91ebfe56c59a08/design/5427874627b04b69.jpg"],
+[93,"3894085","Estojos Escolares Volta às Aulas Personalizáveis","Koris3d","org","https://makerworld.bblmw.com/makerworld/model/3251004621/US843ff0a3632156G/8jqvj23yaf/design/4b50f0350659bfe7.jpg"],
+[94,"2006213","Tampa de Lápis para Ponta do Dedo","Q_Craft","ident","https://makerworld.bblmw.com/makerworld/model/US1416f641d1054b/design/2025-11-16_a05b0da2df639.jpg"],
+[95,"1394490","Caixa de Quebra-Cabeça do Alfabeto","SwissPrints","mont","https://makerworld.bblmw.com/makerworld/model/US71adc232c42b39/design/2025-05-07_f26fbc19f127d.jpeg"],
+[96,"1914296","Coleção de Dinossauros XXL","cforms","outros","https://makerworld.bblmw.com/makerworld/model/US66b35099d20b78/design/2025-10-22_e769ecef644948.png"],
+[97,"2719716","Quebra-cabeça Modular de Rosto – Emoções","twae93","mont","https://makerworld.bblmw.com/makerworld/model/USe265edc444e9fc/design/d913a45e7784a70c.png"],
+[98,"3357416","Chaveiro Paramétrico de Clicker com Nome","GreedyDog","ident","https://makerworld.bblmw.com/makerworld/model/US8244d6059d28b/design/01a085d06b2f5480.jpg"],
+[99,"3350156","Etiqueta de Mochila Paramétrica Personalizada","SushiDog","ident","https://makerworld.bblmw.com/makerworld/model/USf2fa3155e03ef9/design/a18041fc974876ae.jpg"],
+[100,"1677551","Porta-canetas de Bichinhos (gato, cão, urso, porco, coruja)","Q_Craft","org","https://makerworld.bblmw.com/makerworld/model/USaf18faec2afb23/design/9043b4a4807bef05.png"]
+];
+
+const PRODUCTS = RAW.map(([rank, id, name, designer, cat, img]) => ({
+  rank, id, name, designer, cat, img,
+  url: "https://makerworld.com/en/models/" + id
+}));
+
+// Preços ficam apenas em memória nesta sessão
+const prices = {};
+let current = "all";
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+  const all = [{ id: "all", name: "Todos" }, ...CATEGORIES];
+  all.forEach(c => {
+    const count = c.id === "all" ? PRODUCTS.length : PRODUCTS.filter(p => p.cat === c.id).length;
+    const b = document.createElement("button");
+    b.className = c.id === current ? "active" : "";
+    b.innerHTML = c.name + '<span class="count">' + count + '</span>';
+    b.addEventListener("click", () => { current = c.id; render(); });
+    nav.appendChild(b);
+  });
+}
+
+function card(p) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const img = document.createElement("img");
+  img.src = p.img; img.alt = p.name; img.loading = "lazy";
+  const body = document.createElement("div");
+  body.className = "body";
+  const h = document.createElement("h3"); h.textContent = p.name;
+  body.append(h);
+  el.append(img, body);
+  return el;
+}
+
+function render() {
+  renderNav();
+  const main = document.getElementById("main");
+  main.innerHTML = "";
+  const cats = current === "all" ? CATEGORIES : CATEGORIES.filter(c => c.id === current);
+  cats.forEach(c => {
+    const items = PRODUCTS.filter(p => p.cat === c.id);
+    if (!items.length) return;
+    const sec = document.createElement("section");
+    const h = document.createElement("h2"); h.textContent = c.name + " (" + items.length + ")";
+    const grid = document.createElement("div"); grid.className = "grid";
+    items.forEach(p => grid.appendChild(card(p)));
+    sec.append(h, grid);
+    main.appendChild(sec);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
